@@ -35,4 +35,17 @@ return [
         ],
     ],
 
+    /*
+    |--------------------------------------------------------------------------
+    | CBT Edupongo
+    |--------------------------------------------------------------------------
+    |
+    | URL aplikasi CBT (frontend siswa) untuk kebutuhan navigasi opsional.
+    |
+    */
+
+    'cbt' => [
+        'frontend_url' => env('CBT_FRONTEND_URL', 'http://localhost:5173'),
+    ],
+
 ];
