@@ -1,8 +1,10 @@
 <?php
 
+use App\Http\Controllers\ActivityLogController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\ExamUrlController;
+use App\Http\Controllers\MonitoringController;
 use App\Http\Controllers\SubscriptionController;
 use Illuminate\Support\Facades\Route;
 
@@ -60,4 +62,13 @@ Route::middleware('auth')->group(function () {
     Route::get('/token', [SubscriptionController::class, 'index'])->name('subscriptions.index');
     Route::get('/pesanan/{orderId}', [SubscriptionController::class, 'show'])->name('subscriptions.show');
     Route::post('/pesanan/{orderId}/cek', [SubscriptionController::class, 'checkStatus'])->name('subscriptions.check-status');
+
+    // Modul Monitoring Ujian
+    Route::get('/monitoring', [MonitoringController::class, 'index'])->name('monitoring.index');
+    Route::get('/monitoring/feed', [MonitoringController::class, 'feed'])->name('monitoring.feed');
+    Route::post('/monitoring/sesi/{session}/akhiri', [MonitoringController::class, 'endSession'])->name('monitoring.end-session');
+    Route::post('/monitoring/akhiri-semua', [MonitoringController::class, 'endAll'])->name('monitoring.end-all');
+
+    // Log Aktivitas
+    Route::get('/log-aktivitas', [ActivityLogController::class, 'index'])->name('activity-logs.index');
 });
