@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\ExamUrlController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -33,4 +34,16 @@ Route::post('/logout', [AuthController::class, 'logout'])
 // --- Area guru --------------------------------------------------------------
 Route::middleware('auth')->group(function () {
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
+
+    // Modul URL Ujian (per guru)
+    Route::post('/ujian/nonaktifkan', [ExamUrlController::class, 'deactivate'])
+        ->name('exam-urls.deactivate');
+
+    Route::post('/ujian/{exam_url}/aktifkan', [ExamUrlController::class, 'activate'])
+        ->name('exam-urls.activate');
+
+    Route::resource('/ujian', ExamUrlController::class)
+        ->parameters(['ujian' => 'exam_url'])
+        ->except(['show'])
+        ->names('exam-urls');
 });
