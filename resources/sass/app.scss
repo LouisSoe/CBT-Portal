@@ -1,0 +1,96 @@
+// -----------------------------------------------------------------------------
+// CBT Edupongo Portal — Bootstrap 5 + tema kustom
+// -----------------------------------------------------------------------------
+
+@import "bootstrap/scss/bootstrap";
+@import "bootstrap-icons/font/bootstrap-icons.css";
+
+// -----------------------------------------------------------------------------
+// Variabel warna mengikuti identitas CBT Edupongo
+// -----------------------------------------------------------------------------
+:root {
+    --cbt-blue: #255af5;
+    --cbt-blue-dark: #1a42bc;
+    --cbt-midnight: #1a3375;
+    --cbt-navy: #0b1437;
+    --cbt-bg: #f4f7fe;
+    --cbt-border: #dee2e6;
+}
+
+body {
+    background-color: var(--cbt-bg);
+    font-family: "Instrument Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+
+// --- Teks utilitas -----------------------------------------------------------
+.text-midnight {
+    color: var(--cbt-midnight) !important;
+}
+
+.text-navy {
+    color: var(--cbt-navy) !important;
+}
+
+// --- Tombol ------------------------------------------------------------------
+.btn-primary {
+    background-color: var(--cbt-blue);
+    border-color: var(--cbt-blue);
+
+    &:hover,
+    &:focus {
+        background-color: var(--cbt-blue-dark);
+        border-color: var(--cbt-blue-dark);
+    }
+}
+
+// --- Form --------------------------------------------------------------------
+.form-control,
+.form-select {
+    border: 1px solid #ced4da;
+}
+
+.form-control:focus,
+.form-select:focus {
+    border-color: var(--cbt-blue);
+    box-shadow: 0 0 0 0.25rem rgba(37, 90, 245, 0.2);
+}
+
+// --- Kartu -------------------------------------------------------------------
+.card {
+    border-radius: 1rem;
+}
+
+.shadow-sm-custom {
+    box-shadow: 0 0.125rem 0.25rem rgba(0, 0, 0, 0.04) !important;
+    border: 1px solid rgba(0, 0, 0, 0.05) !important;
+}
+
+// --- Animasi kecil -----------------------------------------------------------
+.fade-in {
+    animation: cbtFadeIn 0.3s ease-in-out;
+}
+
+@keyframes cbtFadeIn {
+    from {
+        opacity: 0;
+        transform: translateY(5px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.cursor-pointer {
+    cursor: pointer;
+}
+
+.transition-all {
+    transition: all 0.2s ease-in-out;
+}
+
+.hover-lift:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 10px 20px -5px rgba(0, 0, 0, 0.08) !important;
+    border-color: #93c5fd !important;
+}
