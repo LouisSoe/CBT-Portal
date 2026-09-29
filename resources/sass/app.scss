@@ -94,3 +94,34 @@ body {
     box-shadow: 0 10px 20px -5px rgba(0, 0, 0, 0.08) !important;
     border-color: #93c5fd !important;
 }
+
+// --- Sidebar -----------------------------------------------------------------
+.nav-link-custom {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    padding: 0.75rem 1rem;
+    color: #6c757d;
+    text-decoration: none;
+    border-radius: 0.5rem;
+    transition: all 0.2s;
+
+    &:hover {
+        background-color: #f1f3f5;
+        color: #212529;
+    }
+
+    &.active {
+        background-color: var(--cbt-blue);
+        color: #fff;
+
+        i {
+            color: #fff;
+        }
+    }
+
+    &[aria-disabled="true"] {
+        opacity: 0.5;
+        pointer-events: none;
+    }
+}

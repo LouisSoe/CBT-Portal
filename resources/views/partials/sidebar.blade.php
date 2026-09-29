@@ -1,0 +1,87 @@
+@php
+    /** @var \App\Models\User $currentUser */
+    $currentUser = auth()->user();
+
+    // Struktur menu: [judul seksi => daftar item]
+    $menu = [
+        'BERANDA' => [
+            ['route' => 'dashboard', 'label' => 'Dashboard', 'icon' => 'bi-grid'],
+        ],
+        'UJIAN' => [
+            ['route' => 'exam-urls.index', 'label' => 'Daftar URL Ujian', 'icon' => 'bi-link-45deg'],
+            ['route' => 'monitoring.index', 'label' => 'Monitoring Ujian', 'icon' => 'bi-activity'],
+        ],
+        'LANGGANAN' => [
+            ['route' => 'subscriptions.index', 'label' => 'Token Saya', 'icon' => 'bi-ticket-perforated'],
+            ['route' => 'plans.index', 'label' => 'Beli Token', 'icon' => 'bi-cart-plus'],
+        ],
+        'LAINNYA' => [
+            ['route' => 'activity-logs.index', 'label' => 'Log Aktivitas', 'icon' => 'bi-clock-history'],
+        ],
+    ];
+@endphp
+
+<div class="offcanvas-lg offcanvas-start bg-white border-end d-flex flex-column"
+     tabindex="-1" id="sidebarMenu" style="width: 260px; min-width: 260px; z-index: 1045;">
+
+    {{-- Brand --}}
+    <div class="p-4 border-bottom d-none d-lg-block">
+        <div class="d-flex align-items-center gap-3">
+            <div class="rounded-3 d-flex align-items-center justify-content-center fw-bold text-white"
+                 style="width: 40px; height: 40px; background-color: #255AF5;">C</div>
+            <div class="lh-sm">
+                <div class="fw-bold text-dark">CBT Edupongo</div>
+                <div class="text-muted" style="font-size: .75rem;">Portal Guru</div>
+            </div>
+        </div>
+    </div>
+
+    {{-- Navigasi --}}
+    <div class="flex-grow-1 overflow-auto p-3">
+        @foreach ($menu as $section => $items)
+            <div class="text-muted small fw-bold mb-2 mt-3" style="font-size: .75rem; letter-spacing: 1px;">
+                {{ $section }}
+            </div>
+
+            @foreach ($items as $item)
+                @php
+                    $isActive = request()->routeIs($item['route']) || request()->routeIs($item['route'].'.*');
+                @endphp
+
+                <a href="{{ Route::has($item['route']) ? route($item['route']) : '#' }}"
+                   class="nav-link-custom mb-1 {{ $isActive ? 'active' : '' }}"
+                   @if (! Route::has($item['route'])) aria-disabled="true" data-belum-tersedia="1" @endif>
+                    <i class="bi {{ $item['icon'] }} fs-5"></i>
+                    <span>{{ $item['label'] }}</span>
+                </a>
+            @endforeach
+        @endforeach
+    </div>
+
+    {{-- Profil & logout --}}
+    <div class="p-3 border-top mt-auto">
+        <div class="d-flex align-items-center justify-content-between p-2 rounded">
+            <div class="d-flex align-items-center gap-2 overflow-hidden">
+                <div class="rounded-circle text-white fw-bold d-flex align-items-center justify-content-center flex-shrink-0"
+                     style="width: 40px; height: 40px; background-color: #0B1437;">
+                    {{ strtoupper(substr($currentUser->full_name ?? 'G', 0, 1)) }}
+                </div>
+                <div class="lh-sm overflow-hidden">
+                    <span class="d-block fw-bold text-dark text-truncate" style="font-size: .875rem;">
+                        {{ $currentUser->full_name ?? '-' }}
+                    </span>
+                    <span class="text-muted text-uppercase" style="font-size: .7rem;">
+                        {{ $currentUser->role ?? '-' }}
+                    </span>
+                </div>
+            </div>
+
+            <form method="POST" action="{{ route('logout') }}">
+                @csrf
+                <button type="submit" class="btn btn-link text-muted p-0" title="Keluar">
+                    <i class="bi bi-box-arrow-right fs-5"></i>
+                </button>
+            </form>
+        </div>
+    </div>
+</div>
