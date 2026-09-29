@@ -24,5 +24,5 @@ Route::prefix('activation')->group(function () {
         ->middleware('throttle:30,1');
 
     // TODO: diimplementasikan setelah rancangan Flutter siap.
-    // Route::post('heartbeat', [\App\Http\Controllers\Api\ActivationController::class, 'heartbeat']);
+    // Route::post('heartbeat', [ActivationController::class, 'heartbeat']);
 });

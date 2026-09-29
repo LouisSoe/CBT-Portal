@@ -59,13 +59,13 @@ return [
     | Application Timezone
     |--------------------------------------------------------------------------
     |
-    | Here you may specify the default timezone for your application, which
-    | will be used by the PHP date and date-time functions. The timezone
-    | is set to "UTC" by default as it is suitable for most use cases.
+    | Zona waktu default aplikasi, dipakai oleh seluruh fungsi tanggal/waktu
+    | PHP. Portal ini melayani sekolah di Indonesia dan menampilkan waktu
+    | sebagai WIB, jadi default-nya Asia/Jakarta agar konsisten dengan CBT.
     |
     */
 
-    'timezone' => 'UTC',
+    'timezone' => env('APP_TIMEZONE', 'Asia/Jakarta'),
 
     /*
     |--------------------------------------------------------------------------
