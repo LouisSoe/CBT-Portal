@@ -3,6 +3,7 @@
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\ExamUrlController;
+use App\Http\Controllers\SubscriptionController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -20,6 +21,10 @@ Route::get('/', function () {
         ? redirect()->route('dashboard')
         : redirect()->route('login');
 })->name('home');
+
+// --- Webhook Midtrans (publik, dikecualikan dari CSRF) ----------------------
+Route::post('/midtrans/webhook', [SubscriptionController::class, 'webhook'])
+    ->name('midtrans.webhook');
 
 // --- Autentikasi ------------------------------------------------------------
 Route::middleware('guest')->group(function () {
@@ -46,4 +51,13 @@ Route::middleware('auth')->group(function () {
         ->parameters(['ujian' => 'exam_url'])
         ->except(['show'])
         ->names('exam-urls');
+
+    // Modul Langganan & Token Kelas
+    Route::get('/paket', [SubscriptionController::class, 'plans'])->name('plans.index');
+    Route::get('/paket/{plan}/beli', [SubscriptionController::class, 'checkout'])->name('subscriptions.checkout');
+    Route::post('/paket/{plan}/beli', [SubscriptionController::class, 'store'])->name('subscriptions.store');
+
+    Route::get('/token', [SubscriptionController::class, 'index'])->name('subscriptions.index');
+    Route::get('/pesanan/{orderId}', [SubscriptionController::class, 'show'])->name('subscriptions.show');
+    Route::post('/pesanan/{orderId}/cek', [SubscriptionController::class, 'checkStatus'])->name('subscriptions.check-status');
 });

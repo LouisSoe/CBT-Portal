@@ -125,3 +125,19 @@ body {
         pointer-events: none;
     }
 }
+
+// --- Pilihan metode pembayaran ----------------------------------------------
+.method-option {
+    border-color: var(--cbt-border) !important;
+    background-color: #fff;
+
+    &:hover {
+        border-color: #93c5fd !important;
+        background-color: #f8faff;
+    }
+
+    &.selected {
+        border-color: var(--cbt-blue) !important;
+        background-color: #eef3ff;
+    }
+}
