@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Api\ActivationController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -16,10 +17,10 @@ use Illuminate\Support\Facades\Route;
 */
 
 Route::prefix('activation')->group(function () {
-    Route::post('verify', [\App\Http\Controllers\Api\ActivationController::class, 'verify'])
+    Route::post('verify', [ActivationController::class, 'verify'])
         ->middleware('throttle:20,1');
 
-    Route::post('complete', [\App\Http\Controllers\Api\ActivationController::class, 'complete'])
+    Route::post('complete', [ActivationController::class, 'complete'])
         ->middleware('throttle:30,1');
 
     // TODO: diimplementasikan setelah rancangan Flutter siap.
