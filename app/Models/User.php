@@ -14,7 +14,7 @@ use Illuminate\Notifications\Notifiable;
 /**
  * Akun guru portal. Terpisah dari database CBT Edupongo.
  */
-#[Fillable(['username', 'full_name', 'email', 'phone', 'password', 'role', 'status'])]
+#[Fillable(['username', 'full_name', 'email', 'phone', 'password', 'role', 'status', 'email_verified_at'])]
 #[Hidden(['password', 'remember_token'])]
 class User extends Authenticatable
 {

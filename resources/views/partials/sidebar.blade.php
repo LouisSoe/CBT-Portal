@@ -2,23 +2,34 @@
     /** @var \App\Models\User $currentUser */
     $currentUser = auth()->user();
 
-    // Struktur menu: [judul seksi => daftar item]
-    $menu = [
-        'BERANDA' => [
-            ['route' => 'dashboard', 'label' => 'Dashboard', 'icon' => 'bi-grid'],
-        ],
-        'UJIAN' => [
-            ['route' => 'exam-urls.index', 'label' => 'Daftar URL Ujian', 'icon' => 'bi-link-45deg'],
-            ['route' => 'monitoring.index', 'label' => 'Monitoring Ujian', 'icon' => 'bi-activity'],
-        ],
-        'LANGGANAN' => [
-            ['route' => 'subscriptions.index', 'label' => 'Token Saya', 'icon' => 'bi-ticket-perforated'],
-            ['route' => 'plans.index', 'label' => 'Beli Token', 'icon' => 'bi-cart-plus'],
-        ],
-        'LAINNYA' => [
-            ['route' => 'activity-logs.index', 'label' => 'Log Aktivitas', 'icon' => 'bi-clock-history'],
-        ],
-    ];
+    // Struktur menu: untuk Admin hanya menu admin, untuk Guru menu operasional guru
+    if ($currentUser?->isAdmin()) {
+        $menu = [
+            'BERANDA' => [
+                ['route' => 'admin.dashboard', 'label' => 'Dashboard', 'icon' => 'bi-speedometer2'],
+                ['route' => 'admin.users.index', 'label' => 'Kelola User', 'icon' => 'bi-people'],
+                ['route' => 'admin.subscriptions.index', 'label' => 'Semua Token', 'icon' => 'bi-receipt'],
+                ['route' => 'admin.plans.index', 'label' => 'Kelola Paket', 'icon' => 'bi-box-seam'],
+            ],
+        ];
+    } else {
+        $menu = [
+            'BERANDA' => [
+                ['route' => 'dashboard', 'label' => 'Dashboard', 'icon' => 'bi-grid'],
+            ],
+            'UJIAN' => [
+                ['route' => 'exam-urls.index', 'label' => 'Daftar URL Ujian', 'icon' => 'bi-link-45deg'],
+                ['route' => 'monitoring.index', 'label' => 'Monitoring Ujian', 'icon' => 'bi-activity'],
+            ],
+            'LANGGANAN' => [
+                ['route' => 'subscriptions.index', 'label' => 'Token Saya', 'icon' => 'bi-ticket-perforated'],
+                ['route' => 'plans.index', 'label' => 'Beli Token', 'icon' => 'bi-cart-plus'],
+            ],
+            'LAINNYA' => [
+                ['route' => 'activity-logs.index', 'label' => 'Log Aktivitas', 'icon' => 'bi-clock-history'],
+            ],
+        ];
+    }
 @endphp
 
 <div class="offcanvas-lg offcanvas-start bg-white border-end d-flex flex-column"
@@ -31,7 +42,7 @@
                  style="width: 40px; height: 40px; background-color: #255AF5;">C</div>
             <div class="lh-sm">
                 <div class="fw-bold text-dark">CBT Edupongo</div>
-                <div class="text-muted" style="font-size: .75rem;">Portal Guru</div>
+                <div class="text-muted" style="font-size: .75rem;">{{ $currentUser?->isAdmin() ? 'Portal Admin' : 'Portal Guru' }}</div>
             </div>
         </div>
     </div>
@@ -46,6 +57,10 @@
             @foreach ($items as $item)
                 @php
                     $isActive = request()->routeIs($item['route']) || request()->routeIs($item['route'].'.*');
+                    if (! $isActive && str_ends_with($item['route'], '.index')) {
+                        $prefix = \Illuminate\Support\Str::beforeLast($item['route'], '.index');
+                        $isActive = request()->routeIs($prefix.'.*');
+                    }
                 @endphp
 
                 <a href="{{ Route::has($item['route']) ? route($item['route']) : '#' }}"

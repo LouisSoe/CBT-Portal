@@ -101,7 +101,10 @@
             </form>
 
             <p class="text-center text-muted small mt-4 mb-0">
-                Kendala akun? Hubungi administrator sekolah Anda.
+                Belum punya akun guru?
+                <a href="{{ route('register') }}" class="fw-semibold text-decoration-none ms-1">
+                    Daftar di sini
+                </a>
             </p>
         </div>
     </div>

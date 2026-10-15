@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\ActivityLogController;
+use App\Http\Controllers\Admin;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\ExamUrlController;
@@ -32,6 +33,11 @@ Route::post('/midtrans/webhook', [SubscriptionController::class, 'webhook'])
 Route::middleware('guest')->group(function () {
     Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
     Route::post('/login', [AuthController::class, 'login'])->name('login.attempt');
+
+    Route::get('/register', [AuthController::class, 'showRegister'])->name('register');
+    Route::post('/register', [AuthController::class, 'register'])
+        ->middleware('throttle:6,1')
+        ->name('register.attempt');
 });
 
 Route::post('/logout', [AuthController::class, 'logout'])
@@ -71,4 +77,31 @@ Route::middleware('auth')->group(function () {
 
     // Log Aktivitas
     Route::get('/log-aktivitas', [ActivityLogController::class, 'index'])->name('activity-logs.index');
+});
+
+// --- Area Admin -------------------------------------------------------------
+Route::middleware(['auth', 'admin'])->prefix('admin')->as('admin.')->group(function () {
+    Route::get('/', [Admin\DashboardController::class, 'index'])->name('dashboard');
+
+    // Manajemen Guru
+    Route::post('/guru/{guru}/aktifkan', [Admin\UserController::class, 'activate'])
+        ->name('users.activate');
+    Route::post('/guru/{guru}/nonaktifkan', [Admin\UserController::class, 'deactivate'])
+        ->name('users.deactivate');
+    Route::resource('guru', Admin\UserController::class)
+        ->parameters(['guru' => 'guru'])
+        ->except(['show', 'destroy'])
+        ->names('users');
+
+    // Kelola Paket Langganan
+    Route::resource('paket', Admin\PlanOptionController::class)
+        ->parameters(['paket' => 'paket'])
+        ->except(['show'])
+        ->names('plans');
+
+    // Riwayat Token & Transaksi
+    Route::get('/token', [Admin\SubscriptionController::class, 'index'])
+        ->name('subscriptions.index');
+    Route::post('/token/{subscription}/batalkan', [Admin\SubscriptionController::class, 'cancel'])
+        ->name('subscriptions.cancel');
 });
