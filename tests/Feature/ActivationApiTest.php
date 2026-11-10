@@ -53,6 +53,21 @@ class ActivationApiTest extends TestCase
         $this->assertGreaterThan(0, $response->json('data.remaining_seconds'));
     }
 
+    public function test_verifikasi_mengembalikan_info_batas_pelanggaran_ujian(): void
+    {
+        [, $subscription, $url] = $this->siapkan();
+        $url->update(['max_violations' => 2]);
+
+        $response = $this->postJson('/api/activation/verify', [
+            'token' => $subscription->token,
+            'student_name' => 'Budi Santoso',
+        ]);
+
+        $response->assertOk()
+            ->assertJsonPath('data.max_violations', 2)
+            ->assertJsonPath('data.has_violation_limit', true);
+    }
+
     public function test_verifikasi_membuat_baris_sesi_baru(): void
     {
         [, $subscription] = $this->siapkan();
@@ -366,5 +381,66 @@ class ActivationApiTest extends TestCase
             'token' => $masihValid->token,
             'student_name' => 'Budi',
         ])->assertOk();
+    }
+
+    // --- Skema 1 Token = 1 URL Ujian ---------------------------------------
+
+    public function test_token_terikat_ke_url_ujian_mengarahkan_ke_url_tersebut(): void
+    {
+        $guru = User::factory()->create();
+        $urlA = ExamUrl::factory()->create(['user_id' => $guru->id, 'exam_name' => 'Matematika']);
+        $urlB = ExamUrl::factory()->create(['user_id' => $guru->id, 'exam_name' => 'IPA']);
+
+        // TeacherSetting mengarah ke IPA
+        TeacherSetting::create(['user_id' => $guru->id, 'active_exam_url_id' => $urlB->id]);
+
+        // Subscription dipasangkan ke Matematika
+        $subscription = Subscription::factory()->paid()->create([
+            'user_id' => $guru->id,
+            'exam_url_id' => $urlA->id,
+        ]);
+
+        $response = $this->postJson('/api/activation/verify', [
+            'token' => $subscription->token,
+            'student_name' => 'Budi',
+        ]);
+
+        // Harus mengarah ke Matematika (urlA), bukan IPA (urlB)
+        $response->assertOk()
+            ->assertJsonPath('data.redirect_url', $urlA->url)
+            ->assertJsonPath('data.exam_name', 'Matematika');
+    }
+
+    public function test_dua_token_berbeda_mengarahkan_ke_ujian_masing_masing_secara_bersamaan(): void
+    {
+        $guru = User::factory()->create();
+        $urlMatematika = ExamUrl::factory()->create(['user_id' => $guru->id, 'exam_name' => 'Ujian Matematika']);
+        $urlBahasa = ExamUrl::factory()->create(['user_id' => $guru->id, 'exam_name' => 'Ujian Bahasa']);
+
+        $tokenMatematika = Subscription::factory()->paid()->create([
+            'user_id' => $guru->id,
+            'exam_url_id' => $urlMatematika->id,
+        ]);
+
+        $tokenBahasa = Subscription::factory()->paid()->create([
+            'user_id' => $guru->id,
+            'exam_url_id' => $urlBahasa->id,
+        ]);
+
+        // Siswa 1 input token Matematika
+        $this->postJson('/api/activation/verify', [
+            'token' => $tokenMatematika->token,
+            'student_name' => 'Siswa Kelas 10A',
+        ])->assertOk()
+            ->assertJsonPath('data.redirect_url', $urlMatematika->url)
+            ->assertJsonPath('data.exam_name', 'Ujian Matematika');
+
+        // Siswa 2 input token Bahasa
+        $this->postJson('/api/activation/verify', [
+            'token' => $tokenBahasa->token,
+            'student_name' => 'Siswa Kelas 10B',
+        ])->assertOk()
+            ->assertJsonPath('data.redirect_url', $urlBahasa->url)
+            ->assertJsonPath('data.exam_name', 'Ujian Bahasa');
     }
 }

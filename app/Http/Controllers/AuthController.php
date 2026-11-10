@@ -42,6 +42,14 @@ class AuthController extends Controller
     public function showLogin(): View|RedirectResponse
     {
         if (auth()->check()) {
+            $user = auth()->user();
+            if ($user->isAdmin()) {
+                return redirect()->route('admin.dashboard');
+            }
+            if ($user->isSchoolAdmin()) {
+                return redirect()->route('school.dashboard');
+            }
+
             return redirect()->route('dashboard');
         }
 
@@ -52,8 +60,13 @@ class AuthController extends Controller
     {
         $this->authService->login($request->validated());
 
+        $user = auth()->user();
+        $targetRoute = $user?->isAdmin()
+            ? route('admin.dashboard')
+            : ($user?->isSchoolAdmin() ? route('school.dashboard') : route('dashboard'));
+
         return redirect()
-            ->intended(route('dashboard'))
+            ->intended($targetRoute)
             ->with('success', 'Login berhasil. Selamat datang!');
     }
 

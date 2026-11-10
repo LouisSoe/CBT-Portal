@@ -22,7 +22,7 @@ class MonitoringService
     /**
      * Ringkasan angka untuk kartu statistik.
      *
-     * @return array{total: int, masuk: int, selesai: int, kedaluwarsa: int, hari_ini: int}
+     * @return array{total: int, masuk: int, selesai: int, kedaluwarsa: int, diblokir: int, hari_ini: int}
      */
     public function summaryFor(User $user): array
     {
@@ -38,6 +38,7 @@ class MonitoringService
             'masuk' => (int) ($perStatus['masuk'] ?? 0),
             'selesai' => (int) ($perStatus['selesai'] ?? 0),
             'kedaluwarsa' => (int) ($perStatus['kedaluwarsa'] ?? 0),
+            'diblokir' => (int) (clone $base)->where(fn ($q) => $q->where('status', 'diblokir')->orWhere('is_blocked', true))->count(),
             'hari_ini' => (int) (clone $base)->whereDate('activated_at', now()->toDateString())->count(),
         ];
     }
@@ -74,12 +75,49 @@ class MonitoringService
                 'student_name' => $s->student_name,
                 'exam_name' => $s->examUrl?->exam_name ?? '-',
                 'status' => $s->status,
+                'is_blocked' => $s->isBlocked(),
+                'violation_count' => $s->violation_count,
+                'max_violations' => $s->examUrl?->max_violations,
+                'status_badge' => $s->statusBadge(),
                 'activated_at' => $s->activated_at?->format('H:i:s'),
                 'completed_at' => $s->completed_at?->format('H:i:s'),
                 'duration' => $this->formatDuration($s->durationInSeconds()),
                 'plan_name' => $s->subscription?->planOption?->name,
             ])->values(),
         ];
+    }
+
+    /**
+     * Buka blokir siswa oleh guru/pengawas dari menu monitoring.
+     */
+    public function unblockSession(User $user, ActivationSession $session, ?string $reason = null): void
+    {
+        $this->assertOwned($user, $session);
+
+        if (! $session->isBlocked()) {
+            return;
+        }
+
+        DB::transaction(function () use ($user, $session, $reason) {
+            $maxViolations = $session->examUrl?->max_violations ?? 2;
+
+            $session->update([
+                'is_blocked' => false,
+                'status' => 'masuk',
+                'unblocked_at' => now(),
+                'unblock_reason' => $reason ?: 'Dibuka oleh guru dari menu monitoring',
+                // Berikan 1 kesempatan lagi: set violation_count ke max_violations - 1
+                'violation_count' => max(0, $maxViolations - 1),
+            ]);
+
+            ActivityLog::create([
+                'user_id' => $user->id,
+                'action_type' => 'unblock_student',
+                'description' => "Guru membuka blokir siswa \"{$session->student_name}\" dari menu monitoring.",
+                'subject_type' => ActivationSession::class,
+                'subject_id' => $session->id,
+            ]);
+        });
     }
 
     /**

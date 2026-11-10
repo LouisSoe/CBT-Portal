@@ -42,6 +42,7 @@ class ActivationController extends Controller
                 $data['student_name'],
                 $request->ip(),
                 $request->userAgent(),
+                $data['device_id'] ?? null,
             );
         } catch (ValidationException $e) {
             return response()->json([

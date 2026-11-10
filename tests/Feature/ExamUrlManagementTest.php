@@ -33,12 +33,11 @@ class ExamUrlManagementTest extends TestCase
             ->assertSee('Daftar URL Ujian');
     }
 
-    public function test_halaman_menampilkan_peringatan_ganti_url_di_tengah_ujian(): void
+    public function test_halaman_menjelaskan_fungsi_url_ujian(): void
     {
         $this->actingAs($this->guru())
             ->get(route('exam-urls.index'))
-            ->assertSee('Mengganti URL tidak memindahkan siswa yang sedang ujian')
-            ->assertSee('memasukkan token ulang', false);
+            ->assertSee('hubungkan ke token kelas yang aktif');
     }
 
     // --- Tambah -------------------------------------------------------------
@@ -60,6 +59,60 @@ class ExamUrlManagementTest extends TestCase
             'user_id' => $guru->id,
             'exam_name' => 'UTS Matematika',
         ]);
+    }
+
+    public function test_guru_dapat_mengatur_batas_pelanggaran_pada_url_ujian(): void
+    {
+        $guru = $this->guru();
+
+        $this->actingAs($guru)
+            ->post(route('exam-urls.store'), [
+                'exam_name' => 'UTS Kimia',
+                'url' => 'https://docs.google.com/forms/d/e/chem123/viewform',
+                'has_violation_limit' => '1',
+                'max_violations' => 2,
+            ])
+            ->assertRedirect(route('exam-urls.index'));
+
+        $this->assertDatabaseHas('exam_urls', [
+            'user_id' => $guru->id,
+            'exam_name' => 'UTS Kimia',
+            'max_violations' => 2,
+        ]);
+    }
+
+    public function test_toggle_nonaktif_menyimpan_batas_pelanggaran_sebagai_null(): void
+    {
+        $guru = $this->guru();
+
+        $this->actingAs($guru)
+            ->post(route('exam-urls.store'), [
+                'exam_name' => 'UTS Biologi',
+                'url' => 'https://docs.google.com/forms/d/e/bio123/viewform',
+                'has_violation_limit' => '0',
+                'max_violations' => 2,
+            ])
+            ->assertRedirect(route('exam-urls.index'));
+
+        $this->assertDatabaseHas('exam_urls', [
+            'user_id' => $guru->id,
+            'exam_name' => 'UTS Biologi',
+            'max_violations' => null,
+        ]);
+    }
+
+    public function test_batas_pelanggaran_harus_antara_1_dan_3(): void
+    {
+        $guru = $this->guru();
+
+        $this->actingAs($guru)
+            ->post(route('exam-urls.store'), [
+                'exam_name' => 'UTS Fisika',
+                'url' => 'https://docs.google.com/forms/d/e/phys123/viewform',
+                'has_violation_limit' => '1',
+                'max_violations' => 4, // Melebihi batas max 3
+            ])
+            ->assertSessionHasErrors(['max_violations']);
     }
 
     public function test_url_ujian_pertama_otomatis_menjadi_url_aktif(): void
@@ -287,11 +340,11 @@ class ExamUrlManagementTest extends TestCase
         $this->assertDatabaseHas('exam_urls', ['id' => $examUrl->id]);
     }
 
-    public function test_halaman_mengingatkan_bila_belum_ada_url_aktif(): void
+    public function test_halaman_mengingatkan_bila_belum_ada_url_ujian(): void
     {
         $this->actingAs($this->guru())
             ->get(route('exam-urls.index'))
-            ->assertSee('Belum ada URL ujian aktif');
+            ->assertSee('Belum ada URL ujian');
     }
 
     // --- Hapus --------------------------------------------------------------

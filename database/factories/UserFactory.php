@@ -2,6 +2,7 @@
 
 namespace Database\Factories;
 
+use App\Models\School;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Support\Facades\Hash;
@@ -61,6 +62,23 @@ class UserFactory extends Factory
     {
         return $this->state(fn (array $attributes) => [
             'email_verified_at' => null,
+        ]);
+    }
+
+    public function schoolAdmin(?int $schoolId = null): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'role' => 'school',
+            'is_school_admin' => true,
+            'school_id' => $schoolId ?? School::factory(),
+        ]);
+    }
+
+    public function teacherOfSchool(?int $schoolId = null): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'is_school_admin' => false,
+            'school_id' => $schoolId ?? School::factory(),
         ]);
     }
 }

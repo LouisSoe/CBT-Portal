@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\PlanOption;
 use App\Models\Subscription;
 use App\Models\User;
+use Carbon\Carbon;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -104,7 +105,24 @@ class SubscriptionService
             ?? $chargeResult['permata_va_number']
             ?? null;
 
-        return DB::transaction(function () use ($user, $planOption, $orderId, $paymentMethod, $vaNumber) {
+        $scheduledStartAt = null;
+        $scheduledEndAt = null;
+
+        if (! empty($data['scheduled_date']) && ! empty($data['start_time'])) {
+            $scheduledStartAt = Carbon::createFromFormat(
+                'Y-m-d H:i',
+                "{$data['scheduled_date']} {$data['start_time']}",
+                config('app.timezone')
+            );
+        } elseif (! empty($data['scheduled_start_at'])) {
+            $scheduledStartAt = Carbon::parse($data['scheduled_start_at']);
+        }
+
+        if ($scheduledStartAt) {
+            $scheduledEndAt = $scheduledStartAt->copy()->addHours($planOption->duration_hours);
+        }
+
+        return DB::transaction(function () use ($user, $planOption, $orderId, $paymentMethod, $vaNumber, $scheduledStartAt, $scheduledEndAt) {
             return Subscription::create([
                 'user_id' => $user->id,
                 'plan_option_id' => $planOption->id,
@@ -113,6 +131,8 @@ class SubscriptionService
                 'payment_method' => $paymentMethod,
                 'va_number' => $vaNumber,
                 'amount' => $planOption->price,
+                'scheduled_start_at' => $scheduledStartAt,
+                'scheduled_end_at' => $scheduledEndAt,
             ]);
         });
     }
@@ -203,7 +223,13 @@ class SubscriptionService
                 $subscription->status = 'paid';
                 $subscription->paid_at = now();
                 $subscription->token = strtoupper(bin2hex(random_bytes(16)));
-                $subscription->token_expired_at = now()->addHours($durationHours);
+                if (! $subscription->scheduled_start_at) {
+                    $subscription->scheduled_start_at = now();
+                }
+                if (! $subscription->scheduled_end_at) {
+                    $subscription->scheduled_end_at = $subscription->scheduled_start_at->copy()->addHours($durationHours);
+                }
+                $subscription->token_expired_at = $subscription->scheduled_end_at;
                 $subscription->save();
                 $saved = true;
             } catch (UniqueConstraintViolationException) {

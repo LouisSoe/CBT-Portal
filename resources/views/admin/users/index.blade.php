@@ -41,6 +41,7 @@
                     <select name="role" class="form-select bg-light border-0" onchange="this.form.submit()">
                         <option value="">Semua Role</option>
                         <option value="teacher" {{ ($filters['role'] ?? '') === 'teacher' ? 'selected' : '' }}>Guru (Teacher)</option>
+                        <option value="school" {{ ($filters['role'] ?? '') === 'school' ? 'selected' : '' }}>Admin Sekolah (School)</option>
                         <option value="admin" {{ ($filters['role'] ?? '') === 'admin' ? 'selected' : '' }}>Admin</option>
                     </select>
                 </div>
@@ -104,9 +105,19 @@
                                     </td>
 
                                     <td class="text-center">
-                                        <span class="badge rounded-pill {{ $u->isAdmin() ? 'bg-primary-subtle text-primary' : 'bg-light text-dark' }} fw-semibold text-uppercase" style="font-size: .68rem;">
-                                            {{ $u->role }}
-                                        </span>
+                                        @if ($u->isSchoolAdmin())
+                                            <span class="badge rounded-pill bg-info-subtle text-info fw-semibold text-uppercase" style="font-size: .68rem;">
+                                                School
+                                            </span>
+                                        @elseif ($u->isAdmin())
+                                            <span class="badge rounded-pill bg-primary-subtle text-primary fw-semibold text-uppercase" style="font-size: .68rem;">
+                                                Admin
+                                            </span>
+                                        @else
+                                            <span class="badge rounded-pill bg-light text-dark fw-semibold text-uppercase" style="font-size: .68rem;">
+                                                Teacher
+                                            </span>
+                                        @endif
                                     </td>
 
                                     <td class="text-center">

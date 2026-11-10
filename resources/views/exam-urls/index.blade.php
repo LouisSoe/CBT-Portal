@@ -7,7 +7,7 @@
         <div>
             <h1 class="fw-bold text-midnight fs-3 mb-1">Daftar URL Ujian</h1>
             <p class="text-secondary mb-0">
-                Simpan URL ujian Anda (Google Form, Kahoot, Quizizz, dsb) dan pilih satu sebagai tujuan aktif.
+                Simpan URL ujian Anda (Google Form, Kahoot, Quizizz, dsb) dan hubungkan ke token kelas yang aktif.
             </p>
         </div>
 
@@ -16,59 +16,6 @@
                 onclick="resetExamUrlForm()">
             <i class="bi bi-plus fs-5 me-2"></i> Tambah URL
         </button>
-    </div>
-
-    {{-- Peringatan perilaku ganti URL di tengah ujian --}}
-    <div class="alert alert-warning border-0 rounded-3 shadow-sm-custom d-flex gap-3 mb-4">
-        <i class="bi bi-info-circle fs-4 flex-shrink-0"></i>
-        <div class="small">
-            <strong>Mengganti URL tidak memindahkan siswa yang sedang ujian.</strong>
-            Siswa yang sudah masuk tetap berada di URL lamanya. Agar pindah ke URL baru, mereka harus
-            <strong>memasukkan token ulang</strong>. Siswa yang belum masuk akan langsung diarahkan ke URL baru.
-        </div>
-    </div>
-
-    {{-- URL aktif saat ini --}}
-    <div class="card border-0 rounded-4 shadow-sm-custom bg-white mb-4">
-        <div class="card-body p-4">
-            <div class="text-uppercase text-secondary fw-semibold mb-2" style="font-size: .7rem; letter-spacing: .5px;">
-                URL UJIAN AKTIF SAAT INI
-            </div>
-
-            @if ($activeExamUrl)
-                <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3">
-                    <div class="overflow-hidden">
-                        <div class="fw-bold text-dark mb-1">
-                            <i class="bi bi-broadcast text-success me-1"></i>{{ $activeExamUrl->exam_name }}
-                        </div>
-                        <a href="{{ $activeExamUrl->url }}" target="_blank" rel="noopener noreferrer"
-                           class="text-secondary small text-break d-inline-flex align-items-center gap-1">
-                            {{ $activeExamUrl->url }}
-                            <i class="bi bi-box-arrow-up-right" style="font-size: .75rem;"></i>
-                        </a>
-                    </div>
-
-                    <div class="d-flex gap-2 flex-shrink-0">
-                        <button type="button" class="btn btn-outline-secondary btn-sm rounded-3 px-3"
-                                onclick="copyText(@js($activeExamUrl->url), this)">
-                            <i class="bi bi-clipboard me-1"></i> Salin
-                        </button>
-                        <form method="POST" action="{{ route('exam-urls.deactivate') }}">
-                            @csrf
-                            <button type="submit" class="btn btn-outline-danger btn-sm rounded-3 px-3">
-                                <i class="bi bi-x-circle me-1"></i> Lepas
-                            </button>
-                        </form>
-                    </div>
-                </div>
-            @else
-                <div class="alert alert-secondary border-0 rounded-3 mb-0 small">
-                    <i class="bi bi-exclamation-triangle me-1"></i>
-                    Belum ada URL ujian aktif. Siswa yang memasukkan token <strong>belum bisa diarahkan</strong>
-                    ke ujian sampai Anda mengaktifkan salah satu URL di bawah.
-                </div>
-            @endif
-        </div>
     </div>
 
     {{-- Tabel URL ujian --}}
@@ -94,6 +41,8 @@
                             <tr class="text-secondary" style="font-size: .75rem; letter-spacing: .5px;">
                                 <th class="fw-semibold border-0">NAMA UJIAN</th>
                                 <th class="fw-semibold border-0">URL</th>
+                                <th class="fw-semibold border-0 text-center">BATAS PELANGGARAN</th>
+                                <th class="fw-semibold border-0">TOKEN TERIKAT</th>
                                 <th class="fw-semibold border-0 text-center">SESI SISWA</th>
                                 <th class="fw-semibold border-0 text-center">STATUS</th>
                                 <th class="fw-semibold border-0 text-end">AKSI</th>
@@ -111,11 +60,43 @@
                                         @endif
                                     </td>
 
-                                    <td style="max-width: 22rem;">
+                                    <td style="max-width: 18rem;">
                                         <a href="{{ $examUrl->url }}" target="_blank" rel="noopener noreferrer"
                                            class="text-secondary small text-break">
-                                            {{ \Illuminate\Support\Str::limit($examUrl->url, 60) }}
+                                            {{ \Illuminate\Support\Str::limit($examUrl->url, 50) }}
                                         </a>
+                                    </td>
+
+                                    <td class="text-center">
+                                        @if ($examUrl->hasViolationLimit())
+                                            <span class="badge bg-danger-subtle text-danger rounded-pill px-3 py-1 fw-semibold" title="Toleransi {{ $examUrl->max_violations }}x token pelanggaran (pelanggaran ke-{{ $examUrl->max_violations + 1 }} langsung diblokir)">
+                                                <i class="bi bi-shield-lock me-1"></i> Toleransi {{ $examUrl->max_violations }}x (ke-{{ $examUrl->max_violations + 1 }} Blokir)
+                                            </span>
+                                        @else
+                                            <span class="badge bg-light text-muted rounded-pill px-3 py-1">
+                                                <i class="bi bi-shield-slash me-1"></i> Nonaktif
+                                            </span>
+                                        @endif
+                                    </td>
+
+                                    <td>
+                                        @php
+                                            $activeTokens = $examUrl->subscriptions ? $examUrl->subscriptions->filter(fn ($s) => $s->isTokenUsable()) : collect();
+                                        @endphp
+                                        @if ($activeTokens->isNotEmpty())
+                                            @foreach ($activeTokens as $t)
+                                                <div class="d-flex align-items-center gap-1">
+                                                    <span class="badge bg-primary-subtle text-primary border border-primary-subtle font-monospace" style="font-size: .75rem;">
+                                                        {{ \Illuminate\Support\Str::limit($t->token, 16) }}
+                                                    </span>
+                                                    <button type="button" class="btn btn-sm btn-link text-secondary p-0" title="Salin Token" onclick="copyText(@js($t->token), this)">
+                                                        <i class="bi bi-clipboard" style="font-size: .75rem;"></i>
+                                                    </button>
+                                                </div>
+                                            @endforeach
+                                        @else
+                                            <span class="text-muted small">&mdash;</span>
+                                        @endif
                                     </td>
 
                                     <td class="text-center">
@@ -125,31 +106,19 @@
                                     </td>
 
                                     <td class="text-center">
-                                        @if ($examUrl->is_current)
-                                            <span class="badge rounded-pill text-success" style="background-color: #d1eae0;">
-                                                <i class="bi bi-broadcast me-1"></i>AKTIF
-                                            </span>
-                                        @elseif ($examUrl->is_active)
-                                            <span class="badge rounded-pill bg-secondary-subtle text-secondary">Siap</span>
-                                        @else
+                                        @if (! $examUrl->is_active)
                                             <span class="badge rounded-pill bg-light text-muted">Nonaktif</span>
+                                        @elseif ($activeTokens->isNotEmpty())
+                                            <span class="badge rounded-pill bg-success-subtle text-success fw-semibold">
+                                                <i class="bi bi-broadcast me-1"></i>Berjalan
+                                            </span>
+                                        @else
+                                            <span class="badge rounded-pill bg-secondary-subtle text-secondary">Siap</span>
                                         @endif
                                     </td>
 
                                     <td class="text-end">
                                         <div class="d-inline-flex gap-1">
-                                            @unless ($examUrl->is_current)
-                                                @if ($examUrl->is_active)
-                                                    <form method="POST" action="{{ route('exam-urls.activate', $examUrl) }}">
-                                                        @csrf
-                                                        <button type="submit" class="btn btn-sm btn-primary rounded-3 px-3"
-                                                                title="Jadikan URL aktif">
-                                                            Aktifkan
-                                                        </button>
-                                                    </form>
-                                                @endif
-                                            @endunless
-
                                             <button type="button"
                                                     class="btn btn-sm btn-outline-secondary rounded-3 px-3"
                                                     data-bs-toggle="modal"
@@ -160,6 +129,7 @@
                                                         'url' => $examUrl->url,
                                                         'notes' => $examUrl->notes,
                                                         'is_active' => $examUrl->is_active,
+                                                        'max_violations' => $examUrl->max_violations,
                                                         'action' => route('exam-urls.update', $examUrl),
                                                     ]))">
                                                 Edit
@@ -222,10 +192,34 @@
                                    placeholder="Contoh: kode akses 12345" maxlength="255">
                         </div>
 
+                        {{-- Batas Pelanggaran Siswa --}}
+                        <div class="mb-3 p-3 rounded-3 bg-light border border-light-subtle">
+                            <div class="form-check form-switch mb-1">
+                                <input class="form-check-input" type="checkbox" role="switch" id="has_violation_limit" name="has_violation_limit" value="1" onchange="toggleViolationLimit(this.checked)">
+                                <label class="form-check-label fw-semibold text-dark small" for="has_violation_limit">
+                                    Batasi Pelanggaran Siswa
+                                </label>
+                            </div>
+                            <div class="text-secondary small mb-2" style="font-size: .78rem;">
+                                Jika aktif, setiap kali siswa melanggar (keluar aplikasi), layar langsung terkunci dan wajib memasukkan Token Pelanggaran. Jika pelanggaran melebihi batas toleransi ini, ujian akan langsung diblokir permanen.
+                            </div>
+                            <div id="violationLimitInputContainer" class="d-none pt-2 border-top">
+                                <label for="max_violations" class="form-label text-secondary fw-semibold small mb-1">JUMLAH TOLERANSI PELANGGARAN</label>
+                                <select class="form-select rounded-3 py-2" id="max_violations" name="max_violations">
+                                    <option value="1">1x Toleransi (Pelanggaran ke-2 langsung Diblokir)</option>
+                                    <option value="2" selected>2x Toleransi (Pelanggaran ke-3 langsung Diblokir - Standar)</option>
+                                    <option value="3">3x Toleransi (Pelanggaran ke-4 langsung Diblokir)</option>
+                                </select>
+                                <div class="form-text small text-muted">
+                                    Siswa terkunci di setiap pelanggaran. Batas ini menentukan berapa kali siswa diizinkan membuka kunci sebelum diblokir permanen.
+                                </div>
+                            </div>
+                        </div>
+
                         <div class="form-check">
                             <input class="form-check-input" type="checkbox" value="1" id="is_active" name="is_active" checked>
                             <label class="form-check-label small text-dark" for="is_active">
-                                URL dapat dipakai (centang untuk mengizinkan dijadikan URL aktif)
+                                URL dapat dipakai (bila dinonaktifkan, siswa tidak dapat membuka ujian ini)
                             </label>
                         </div>
                     </div>
@@ -242,6 +236,15 @@
 
 @push('scripts')
 <script>
+    function toggleViolationLimit(checked) {
+        const container = document.getElementById('violationLimitInputContainer');
+        if (checked) {
+            container.classList.remove('d-none');
+        } else {
+            container.classList.add('d-none');
+        }
+    }
+
     function resetExamUrlForm() {
         document.getElementById('examUrlModalTitle').textContent = 'Tambah URL Ujian';
         document.getElementById('examUrlForm').action = @js(route('exam-urls.store'));
@@ -250,6 +253,9 @@
         document.getElementById('url').value = '';
         document.getElementById('notes').value = '';
         document.getElementById('is_active').checked = true;
+        document.getElementById('has_violation_limit').checked = false;
+        document.getElementById('max_violations').value = '2';
+        toggleViolationLimit(false);
         document.getElementById('examUrlFormError').classList.add('d-none');
     }
 
@@ -261,6 +267,12 @@
         document.getElementById('url').value = data.url ?? '';
         document.getElementById('notes').value = data.notes ?? '';
         document.getElementById('is_active').checked = !!data.is_active;
+
+        const hasLimit = data.max_violations !== null && data.max_violations !== undefined;
+        document.getElementById('has_violation_limit').checked = hasLimit;
+        document.getElementById('max_violations').value = hasLimit ? String(data.max_violations) : '2';
+        toggleViolationLimit(hasLimit);
+
         document.getElementById('examUrlFormError').classList.add('d-none');
     }
 

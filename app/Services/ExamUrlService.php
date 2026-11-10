@@ -28,6 +28,7 @@ class ExamUrlService
 
         return ExamUrl::query()
             ->where('user_id', $user->id)
+            ->with(['subscriptions' => fn ($query) => $query->where('status', 'paid')->where('token_expired_at', '>', now())])
             ->withCount('activationSessions')
             ->orderByDesc('is_active')
             ->orderBy('exam_name')
@@ -43,6 +44,7 @@ class ExamUrlService
                 'exam_name' => $data['exam_name'],
                 'url' => $data['url'],
                 'is_active' => $data['is_active'] ?? true,
+                'max_violations' => $data['max_violations'] ?? null,
                 'notes' => $data['notes'] ?? null,
             ]);
 
@@ -67,6 +69,7 @@ class ExamUrlService
                 'exam_name' => $data['exam_name'],
                 'url' => $data['url'],
                 'is_active' => $data['is_active'] ?? false,
+                'max_violations' => $data['max_violations'] ?? null,
                 'notes' => $data['notes'] ?? null,
             ]);
 

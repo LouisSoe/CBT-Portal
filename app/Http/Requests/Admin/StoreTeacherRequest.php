@@ -34,7 +34,7 @@ class StoreTeacherRequest extends FormRequest
             'email' => ['required', 'email', 'max:150', 'unique:users,email'],
             'phone' => ['required', 'string', 'max:20', 'regex:/^[0-9+\-\s]+$/'],
             'password' => ['required', 'string', 'min:8'],
-            'role' => ['required', 'in:teacher,admin'],
+            'role' => ['required', 'in:teacher,admin,school,school_admin'],
             'status' => ['required', 'in:active,inactive'],
         ];
     }

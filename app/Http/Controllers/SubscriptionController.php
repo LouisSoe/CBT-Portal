@@ -5,9 +5,12 @@ namespace App\Http\Controllers;
 use App\Http\Requests\CreateSubscriptionRequest;
 use App\Models\PlanOption;
 use App\Models\Subscription;
+use App\Services\ExamTokenService;
 use App\Services\SubscriptionService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 class SubscriptionController extends Controller
@@ -37,6 +40,7 @@ class SubscriptionController extends Controller
 
     public function __construct(
         private readonly SubscriptionService $subscriptionService,
+        private readonly ExamTokenService $examTokenService,
     ) {}
 
     /**
@@ -63,6 +67,7 @@ class SubscriptionController extends Controller
         return view('subscriptions.checkout', [
             'plan' => $plan,
             'paymentMethods' => self::PAYMENT_METHODS,
+            'examUrls' => auth()->user()->examUrls()->active()->orderBy('exam_name')->get(),
         ]);
     }
 
@@ -84,19 +89,184 @@ class SubscriptionController extends Controller
     /**
      * Riwayat langganan dan token milik guru.
      */
-    public function index(): View
+    public function index(Request $request): View
     {
-        $subscriptions = auth()->user()
-            ->subscriptions()
-            ->with('planOption')
+        $user = auth()->user();
+
+        $subscriptions = Subscription::query()
+            ->where(function ($query) use ($user) {
+                $query->where('user_id', $user->id)
+                    ->orWhere('assigned_to_user_id', $user->id);
+            })
+            ->with(['planOption', 'examUrl', 'user.school'])
             ->withCount('activationSessions')
             ->orderByDesc('created_at')
             ->get();
 
+        $usableSubscriptions = $subscriptions->filter(fn (Subscription $s) => $s->isTokenUsable());
+        $examUrls = $user->examUrls()->active()->orderBy('exam_name')->get();
+
+        // Tentukan ujian yang sedang dipilih
+        $selectedExamUrlId = null;
+        if ($request->filled('exam_url_id')) {
+            $selectedExamUrlId = (int) $request->input('exam_url_id');
+        } elseif ($usableSubscriptions->isNotEmpty()) {
+            $firstWithExam = $usableSubscriptions->firstWhere('exam_url_id', '!=', null);
+            $selectedExamUrlId = $firstWithExam?->exam_url_id;
+        }
+
+        // Koleksi token aktif yang sesuai ujian yang dipilih (atau seluruh token aktif jika semua ujian)
+        $activeTokens = $usableSubscriptions;
+        if ($selectedExamUrlId) {
+            $activeTokens = $usableSubscriptions->where('exam_url_id', $selectedExamUrlId)->values();
+        }
+
+        $tokenAktif = $activeTokens->first() ?? $usableSubscriptions->first();
+
+        $selectedExam = $selectedExamUrlId ? $examUrls->firstWhere('id', $selectedExamUrlId) : $tokenAktif?->examUrl;
+
+        $activeViolationToken = $this->examTokenService->getActiveViolationToken($user, $selectedExamUrlId);
+        $activeExitToken = $this->examTokenService->getActiveExitToken($user, $selectedExamUrlId);
+        $recentExamTokens = $this->examTokenService->getRecentTokens($user, 10, $selectedExamUrlId);
+
         return view('subscriptions.index', [
             'subscriptions' => $subscriptions,
-            'tokenAktif' => $subscriptions->first(fn (Subscription $s) => $s->isTokenUsable()),
+            'usableSubscriptions' => $usableSubscriptions,
+            'activeTokens' => $activeTokens,
+            'tokenAktif' => $tokenAktif,
+            'examUrls' => $examUrls,
+            'selectedExamUrlId' => $selectedExamUrlId,
+            'selectedExam' => $selectedExam,
+            'activeViolationToken' => $activeViolationToken,
+            'activeExitToken' => $activeExitToken,
+            'recentExamTokens' => $recentExamTokens,
         ]);
+    }
+
+    /**
+     * Buat atau rotasi token pelanggaran (maksimal 6 karakter).
+     */
+    public function generateViolationToken(Request $request): RedirectResponse|JsonResponse
+    {
+        $user = $request->user();
+        $examUrlId = $request->filled('exam_url_id') ? (int) $request->input('exam_url_id') : null;
+
+        $token = $this->examTokenService->generateViolationToken($user, $examUrlId);
+
+        if ($request->wantsJson()) {
+            return response()->json([
+                'success' => true,
+                'message' => "Token pelanggaran baru berhasil dibuat: {$token->token}",
+                'data' => [
+                    'token' => $token->token,
+                    'type' => $token->type,
+                    'created_at' => $token->created_at?->translatedFormat('d M Y, H:i'),
+                ],
+            ]);
+        }
+
+        return back()->with('success', "Token Pelanggaran baru ({$token->token}) berhasil dibuat! Token berlaku selama 5 menit.");
+    }
+
+    /**
+     * Buat token keluar ujian (maksimal 6 karakter).
+     */
+    public function generateExitToken(Request $request): RedirectResponse|JsonResponse
+    {
+        $user = $request->user();
+        $examUrlId = $request->filled('exam_url_id') ? (int) $request->input('exam_url_id') : null;
+
+        $token = $this->examTokenService->generateExitToken($user, $examUrlId);
+
+        if ($request->wantsJson()) {
+            return response()->json([
+                'success' => true,
+                'message' => "Token keluar baru berhasil dibuat: {$token->token}",
+                'data' => [
+                    'token' => $token->token,
+                    'type' => $token->type,
+                    'created_at' => $token->created_at?->translatedFormat('d M Y, H:i'),
+                ],
+            ]);
+        }
+
+        return back()->with('success', "Token Keluar baru ({$token->token}) berhasil dibuat! Digunakan untuk mengizinkan siswa keluar dari ujian.");
+    }
+
+    /**
+     * Dapatkan status terkini token pengawas (violation & exit) untuk update live di antarmuka.
+     */
+    public function proctorTokenStatus(Request $request): JsonResponse
+    {
+        $user = $request->user();
+        $examUrlId = $request->filled('exam_url_id') ? (int) $request->input('exam_url_id') : null;
+        $violation = $this->examTokenService->getActiveViolationToken($user, $examUrlId);
+        $exit = $this->examTokenService->getActiveExitToken($user, $examUrlId);
+
+        return response()->json([
+            'success' => true,
+            'violation' => $violation ? [
+                'token' => $violation->token,
+                'is_active' => $violation->is_active,
+                'used_at' => $violation->used_at?->translatedFormat('d M Y, H:i:s'),
+                'expires_at' => $violation->expires_at?->translatedFormat('d M Y, H:i:s'),
+                'remaining_seconds' => $violation->remainingSeconds(),
+                'usage_count' => $violation->usage_count,
+            ] : null,
+            'exit' => $exit ? [
+                'token' => $exit->token,
+                'is_active' => $exit->is_active,
+                'usage_count' => $exit->usage_count,
+            ] : null,
+        ]);
+    }
+
+    /**
+     * Pasangkan atau ubah URL ujian yang terikat pada token.
+     */
+    public function assignExam(Request $request, Subscription $subscription): RedirectResponse
+    {
+        $user = auth()->user();
+        abort_unless(
+            $subscription->user_id === $user->id || $subscription->assigned_to_user_id === $user->id,
+            403,
+            'Anda tidak berhak mengubah token ini.'
+        );
+
+        if (! $subscription->isTokenUsable()) {
+            if ($subscription->status === 'paid' && $subscription->token_expired_at?->isPast()) {
+                $subscription->update(['status' => 'expired']);
+            }
+
+            return back()->with('error', 'Token sudah kedaluwarsa atau belum aktif, sehingga tidak dapat dipasangkan ke ujian.');
+        }
+
+        $data = $request->validate([
+            'exam_url_id' => [
+                'nullable',
+                'integer',
+                Rule::exists('exam_urls', 'id')->where(function ($query) use ($user) {
+                    $query->where('user_id', $user->id);
+                    if ($user->school_id) {
+                        $query->orWhere('school_id', $user->school_id);
+                    }
+                }),
+            ],
+        ], [
+            'exam_url_id.exists' => 'URL ujian tidak ditemukan atau bukan milik Anda/sekolah Anda.',
+        ]);
+
+        $subscription->update([
+            'exam_url_id' => $data['exam_url_id'] ?? null,
+        ]);
+
+        if ($subscription->exam_url_id) {
+            $examName = $subscription->examUrl?->exam_name;
+
+            return back()->with('success', "Token berhasil dihubungkan ke ujian \"{$examName}\".");
+        }
+
+        return back()->with('success', 'Hubungan ujian pada token ini telah dilepas.');
     }
 
     /**

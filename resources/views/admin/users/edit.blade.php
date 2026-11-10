@@ -91,6 +91,7 @@
                         <label for="role" class="form-label text-secondary fw-semibold small">Role Pengguna</label>
                         <select name="role" id="role" class="form-select rounded-3 @error('role') is-invalid @enderror" required>
                             <option value="teacher" {{ old('role', $user->role) === 'teacher' ? 'selected' : '' }}>Guru (Teacher)</option>
+                            <option value="school" {{ in_array(old('role', $user->role), ['school', 'school_admin'], true) ? 'selected' : '' }}>Admin Sekolah (School)</option>
                             <option value="admin" {{ old('role', $user->role) === 'admin' ? 'selected' : '' }}>Administrator</option>
                         </select>
                         @error('role')

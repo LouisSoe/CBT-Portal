@@ -10,6 +10,21 @@
         </p>
     </div>
 
+    @if (request()->filled('date'))
+        <div class="alert alert-primary border-0 rounded-3 shadow-sm-custom d-flex align-items-center justify-content-between mb-4">
+            <div class="d-flex align-items-center gap-2">
+                <i class="bi bi-calendar-event fs-5 text-primary"></i>
+                <div>
+                    Menjadwalkan ujian untuk tanggal:
+                    <strong>{{ \Carbon\Carbon::parse(request('date'))->translatedFormat('l, d F Y') }}</strong>
+                </div>
+            </div>
+            <a href="{{ route('plans.index') }}" class="btn btn-sm btn-outline-primary rounded-pill px-3">
+                Reset Tanggal
+            </a>
+        </div>
+    @endif
+
     <div class="alert alert-info border-0 rounded-3 shadow-sm-custom d-flex gap-3 mb-4">
         <i class="bi bi-info-circle fs-4 flex-shrink-0"></i>
         <div class="small">
@@ -52,7 +67,7 @@
                                     untuk 1 kelas &bull; sekali bayar
                                 </div>
 
-                                <a href="{{ route('subscriptions.checkout', $plan) }}"
+                                <a href="{{ route('subscriptions.checkout', array_merge(['plan' => $plan], request()->filled('date') ? ['date' => request('date')] : [])) }}"
                                    class="btn btn-primary w-100 rounded-3 fw-semibold py-2">
                                     Beli Token
                                 </a>

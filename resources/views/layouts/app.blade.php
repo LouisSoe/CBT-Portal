@@ -8,6 +8,7 @@
     <title>@yield('title', 'Dashboard') &middot; {{ config('app.name') }}</title>
 
     @vite(['resources/sass/app.scss', 'resources/js/app.js'])
+    @stack('styles')
 </head>
 <body>
 <div class="d-flex vh-100 overflow-hidden" style="background-color: #F8F9FA;">

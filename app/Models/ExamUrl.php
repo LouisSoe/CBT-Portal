@@ -15,7 +15,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  *
  * URL dibuat di halaman terpisah, TIDAK terikat saat pembelian token.
  */
-#[Fillable(['user_id', 'exam_name', 'url', 'is_active', 'notes'])]
+#[Fillable(['user_id', 'school_id', 'exam_name', 'url', 'is_active', 'max_violations', 'notes'])]
 class ExamUrl extends Model
 {
     /** @use HasFactory<ExamUrlFactory> */
@@ -28,7 +28,17 @@ class ExamUrl extends Model
     {
         return [
             'is_active' => 'boolean',
+            'max_violations' => 'integer',
+            'school_id' => 'integer',
         ];
+    }
+
+    /**
+     * Apakah ujian ini membatasi jumlah pelanggaran siswa.
+     */
+    public function hasViolationLimit(): bool
+    {
+        return $this->max_violations !== null;
     }
 
     public function user(): BelongsTo
@@ -36,13 +46,28 @@ class ExamUrl extends Model
         return $this->belongsTo(User::class);
     }
 
+    public function school(): BelongsTo
+    {
+        return $this->belongsTo(School::class);
+    }
+
     public function activationSessions(): HasMany
     {
         return $this->hasMany(ActivationSession::class);
     }
 
+    public function subscriptions(): HasMany
+    {
+        return $this->hasMany(Subscription::class);
+    }
+
     public function scopeActive($query)
     {
         return $query->where('is_active', true);
+    }
+
+    public function scopeForSchool($query, int $schoolId)
+    {
+        return $query->where('school_id', $schoolId);
     }
 }

@@ -2,8 +2,9 @@
     /** @var \App\Models\User $currentUser */
     $currentUser = auth()->user();
 
-    // Struktur menu: untuk Admin hanya menu admin, untuk Guru menu operasional guru
+    // Struktur menu: untuk Admin hanya menu admin, untuk School Admin menu sekolah, untuk Guru menu operasional guru
     if ($currentUser?->isAdmin()) {
+        $portalTitle = 'Portal Admin';
         $menu = [
             'BERANDA' => [
                 ['route' => 'admin.dashboard', 'label' => 'Dashboard', 'icon' => 'bi-speedometer2'],
@@ -12,12 +13,33 @@
                 ['route' => 'admin.plans.index', 'label' => 'Kelola Paket', 'icon' => 'bi-box-seam'],
             ],
         ];
+    } elseif ($currentUser?->isSchoolAdmin()) {
+        $portalTitle = 'Portal Sekolah';
+        $menu = [
+            'BERANDA' => [
+                ['route' => 'school.dashboard', 'label' => 'Dashboard', 'icon' => 'bi-speedometer2'],
+            ],
+            'MANAJEMEN' => [
+                ['route' => 'school.teachers.index', 'label' => 'Kelola Guru', 'icon' => 'bi-people'],
+                ['route' => 'school.exam-urls.index', 'label' => 'Bank URL Ujian', 'icon' => 'bi-link-45deg'],
+                ['route' => 'school.schedules.index', 'label' => 'Jadwal Ujian', 'icon' => 'bi-calendar3'],
+            ],
+            'TOKEN & LANGGANAN' => [
+                ['route' => 'school.subscriptions.index', 'label' => 'Token Guru', 'icon' => 'bi-ticket-perforated'],
+                ['route' => 'school.subscriptions.plans', 'label' => 'Beli Token', 'icon' => 'bi-cart-plus'],
+            ],
+            'MONITORING' => [
+                ['route' => 'school.monitoring.index', 'label' => 'Monitoring Ujian', 'icon' => 'bi-activity'],
+            ],
+        ];
     } else {
+        $portalTitle = 'Portal Guru';
         $menu = [
             'BERANDA' => [
                 ['route' => 'dashboard', 'label' => 'Dashboard', 'icon' => 'bi-grid'],
             ],
             'UJIAN' => [
+                ['route' => 'schedules.index', 'label' => 'Jadwal Ujian', 'icon' => 'bi-calendar3'],
                 ['route' => 'exam-urls.index', 'label' => 'Daftar URL Ujian', 'icon' => 'bi-link-45deg'],
                 ['route' => 'monitoring.index', 'label' => 'Monitoring Ujian', 'icon' => 'bi-activity'],
             ],
@@ -42,7 +64,7 @@
                  style="width: 40px; height: 40px; background-color: #255AF5;">C</div>
             <div class="lh-sm">
                 <div class="fw-bold text-dark">CBT Edupongo</div>
-                <div class="text-muted" style="font-size: .75rem;">{{ $currentUser?->isAdmin() ? 'Portal Admin' : 'Portal Guru' }}</div>
+                <div class="text-muted" style="font-size: .75rem;">{{ $portalTitle }}</div>
             </div>
         </div>
     </div>
@@ -86,7 +108,7 @@
                         {{ $currentUser->full_name ?? '-' }}
                     </span>
                     <span class="text-muted text-uppercase" style="font-size: .7rem;">
-                        {{ $currentUser->role ?? '-' }}
+                        {{ $currentUser?->isSchoolAdmin() ? 'Admin Sekolah' : ($currentUser?->isAdmin() ? 'Super Admin' : ($currentUser?->role ?? '-')) }}
                     </span>
                 </div>
             </div>

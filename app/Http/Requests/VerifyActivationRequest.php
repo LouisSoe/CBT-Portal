@@ -27,6 +27,7 @@ class VerifyActivationRequest extends FormRequest
         return [
             'token' => ['required', 'string', 'max:64'],
             'student_name' => ['required', 'string', 'max:120'],
+            'device_id' => ['nullable', 'string', 'max:255'],
         ];
     }
 

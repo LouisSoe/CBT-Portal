@@ -92,6 +92,15 @@
                         <span class="text-secondary">Durasi akses</span>
                         <span class="fw-semibold text-dark">{{ $subscription->planOption?->duration_hours ?? '-' }} jam</span>
                     </div>
+                    @if ($subscription->scheduled_start_at)
+                        <div class="d-flex justify-content-between mb-2 small">
+                            <span class="text-secondary">Jadwal Ujian</span>
+                            <span class="fw-semibold text-dark text-end">
+                                {{ $subscription->scheduled_start_at->translatedFormat('d M Y') }}<br>
+                                <span class="text-primary">{{ $subscription->scheduled_start_at->format('H:i') }} - {{ $subscription->scheduled_end_at?->format('H:i') ?? '-' }} WIB</span>
+                            </span>
+                        </div>
+                    @endif
                     <div class="d-flex justify-content-between mb-2 small">
                         <span class="text-secondary">Metode pembayaran</span>
                         <span class="fw-semibold text-dark">{{ $metode }}</span>
