@@ -6,6 +6,7 @@ use App\Models\ActivationSession;
 use App\Models\ActivityLog;
 use App\Models\Subscription;
 use App\Models\User;
+use Carbon\Carbon;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
@@ -219,6 +220,56 @@ class AdminService
                 'user_id' => $admin->id,
                 'action_type' => 'admin_cancel_subscription',
                 'description' => "Admin \"{$admin->full_name}\" membatalkan pesanan token #{$subscription->order_id}.",
+                'subject_type' => Subscription::class,
+                'subject_id' => $subscription->id,
+            ]);
+
+            return $subscription->refresh();
+        });
+    }
+
+    /**
+     * Override kuota siswa dan durasi kedaluwarsa token oleh admin / school admin.
+     *
+     * @param  array<string, mixed>  $data
+     */
+    public function overrideSubscription(Subscription $subscription, User $admin, array $data): Subscription
+    {
+        return DB::transaction(function () use ($subscription, $admin, $data): Subscription {
+            $updatePayload = [];
+
+            if (! empty($data['is_unlimited'])) {
+                $updatePayload['max_students'] = 0;
+            } elseif (array_key_exists('max_students', $data) && $data['max_students'] !== '') {
+                $updatePayload['max_students'] = (int) $data['max_students'];
+            }
+
+            if (! empty($data['add_minutes'])) {
+                $baseTime = ($subscription->token_expired_at && $subscription->token_expired_at->isFuture())
+                    ? $subscription->token_expired_at
+                    : now();
+
+                $newExpiredAt = $baseTime->copy()->addMinutes((int) $data['add_minutes']);
+                $updatePayload['token_expired_at'] = $newExpiredAt;
+                $updatePayload['scheduled_end_at'] = $newExpiredAt;
+                $updatePayload['status'] = 'paid';
+            } elseif (! empty($data['token_expired_at'])) {
+                $newExpiredAt = Carbon::parse($data['token_expired_at']);
+                $updatePayload['token_expired_at'] = $newExpiredAt;
+                $updatePayload['scheduled_end_at'] = $newExpiredAt;
+                $updatePayload['status'] = 'paid';
+            }
+
+            if (! empty($data['status'])) {
+                $updatePayload['status'] = $data['status'];
+            }
+
+            $subscription->update($updatePayload);
+
+            ActivityLog::create([
+                'user_id' => $admin->id,
+                'action_type' => 'admin_override_token',
+                'description' => "Admin \"{$admin->full_name}\" mengubah kuota/durasi token {$subscription->token} (#{$subscription->order_id}).",
                 'subject_type' => Subscription::class,
                 'subject_id' => $subscription->id,
             ]);

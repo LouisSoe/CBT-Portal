@@ -88,6 +88,8 @@ Route::middleware('auth')->group(function () {
     Route::get('/token/proctor-status', [SubscriptionController::class, 'proctorTokenStatus'])->name('subscriptions.proctor-status');
     Route::post('/token/{subscription}/pasangkan-ujian', [SubscriptionController::class, 'assignExam'])->name('subscriptions.assign-exam');
     Route::post('/token/{subscription}/jadwalkan', [SubscriptionController::class, 'updateSchedule'])->name('subscriptions.update-schedule');
+    Route::post('/token/{subscription}/darurat-perpanjang', [SubscriptionController::class, 'extendEmergency'])->name('subscriptions.extend-emergency');
+    Route::post('/token/{subscription}/addons', [SubscriptionController::class, 'purchaseAddon'])->name('subscriptions.purchase-addon');
     Route::get('/pesanan/{orderId}', [SubscriptionController::class, 'show'])->name('subscriptions.show');
     Route::post('/pesanan/{orderId}/cek', [SubscriptionController::class, 'checkStatus'])->name('subscriptions.check-status');
 
@@ -130,6 +132,8 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->as('admin.')->group(funct
         ->name('subscriptions.index');
     Route::post('/token/{subscription}/batalkan', [Admin\SubscriptionController::class, 'cancel'])
         ->name('subscriptions.cancel');
+    Route::post('/token/{subscription}/override', [Admin\SubscriptionController::class, 'override'])
+        ->name('subscriptions.override');
 
     // Kampanye Promosi / Event Marketing
     Route::patch('/campaigns/{campaign}/toggle', [Admin\CampaignController::class, 'toggle'])
@@ -164,6 +168,7 @@ Route::middleware(['auth', 'school_admin'])->prefix('school')->as('school.')->gr
     // Langganan & Token Sekolah
     Route::get('/token', [SchoolAdmin\SubscriptionController::class, 'index'])->name('subscriptions.index');
     Route::post('/token/{subscription}/assign', [SchoolAdmin\SubscriptionController::class, 'assign'])->name('subscriptions.assign');
+    Route::post('/token/{subscription}/override', [SchoolAdmin\SubscriptionController::class, 'override'])->name('subscriptions.override');
     Route::get('/paket', [SchoolAdmin\SubscriptionController::class, 'plans'])->name('subscriptions.plans');
     Route::get('/paket/{plan}/beli', [SchoolAdmin\SubscriptionController::class, 'checkout'])->name('subscriptions.checkout');
     Route::post('/paket/{plan}/beli', [SchoolAdmin\SubscriptionController::class, 'store'])->name('subscriptions.store');

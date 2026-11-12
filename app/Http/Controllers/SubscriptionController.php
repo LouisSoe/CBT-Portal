@@ -6,6 +6,7 @@ use App\Http\Requests\CreateSubscriptionRequest;
 use App\Models\PlanOption;
 use App\Models\Subscription;
 use App\Services\ExamTokenService;
+use App\Services\SubscriptionAddonService;
 use App\Services\SubscriptionService;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
@@ -327,6 +328,60 @@ class SubscriptionController extends Controller
         ]);
 
         return back()->with('success', "Jadwal ujian berhasil disimpan: {$startAt->translatedFormat('d M Y, H:i')} - {$endAt->format('H:i')} WIB (Durasi {$durationHours} Jam).");
+    }
+
+    /**
+     * Perpanjang durasi token secara darurat (+5 menit gratis, maksimal 1x).
+     */
+    public function extendEmergency(Request $request, Subscription $subscription): RedirectResponse
+    {
+        $user = auth()->user();
+        abort_unless(
+            $subscription->user_id === $user->id || $subscription->assigned_to_user_id === $user->id,
+            403,
+            'Anda tidak berhak mengubah token ini.'
+        );
+
+        if (! $subscription->canExtendEmergency()) {
+            return back()->with('error', 'Token ini tidak memenuhi syarat untuk perpanjangan darurat atau jatah gratis 1x (+5 menit) sudah terpakai.');
+        }
+
+        $subscription->extendEmergency(5);
+
+        return back()->with('success', 'Waktu ujian berhasil diperpanjang +5 menit gratis! Siswa dapat langsung melanjutkan ujian dengan token yang sama.');
+    }
+
+    /**
+     * Beli paket addon (tambah durasi atau kuota siswa) untuk token yang sudah ada.
+     */
+    public function purchaseAddon(
+        Request $request,
+        Subscription $subscription,
+        SubscriptionAddonService $addonService
+    ): RedirectResponse {
+        $user = auth()->user();
+        abort_unless(
+            $subscription->user_id === $user->id || $subscription->assigned_to_user_id === $user->id,
+            403,
+            'Anda tidak berhak mengubah token ini.'
+        );
+
+        $validated = $request->validate([
+            'type' => ['required', 'string', 'in:extra_duration,extra_students'],
+            'option_value' => ['required', 'integer'],
+        ], [
+            'type.required' => 'Tipe paket tambahan wajib dipilih.',
+            'option_value.required' => 'Pilihan paket tambahan wajib dipilih.',
+        ]);
+
+        $addon = $addonService->createAndApplyAddon(
+            $user,
+            $subscription,
+            $validated['type'],
+            (int) $validated['option_value']
+        );
+
+        return back()->with('success', "Paket tambahan \"{$addon->typeLabel()}\" berhasil diaktifkan pada token {$subscription->token}!");
     }
 
     /**

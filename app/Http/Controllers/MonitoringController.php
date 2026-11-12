@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\ActivationSession;
 use App\Models\ExamUrl;
+use App\Models\Subscription;
 use App\Services\ExamTokenService;
 use App\Services\MonitoringService;
 use Illuminate\Http\JsonResponse;
@@ -38,6 +39,19 @@ class MonitoringController extends Controller
         $activeViolationToken = $this->examTokenService->getActiveViolationToken($user, $selectedExamUrlId);
         $activeExitToken = $this->examTokenService->getActiveExitToken($user, $selectedExamUrlId);
 
+        $activeSubscription = Subscription::query()
+            ->where(function ($q) use ($user) {
+                $q->where('user_id', $user->id)
+                    ->orWhere('assigned_to_user_id', $user->id);
+            })
+            ->when($selectedExamUrlId, fn ($q) => $q->where('exam_url_id', $selectedExamUrlId))
+            ->where(function ($q) {
+                $q->where('status', 'paid')
+                    ->orWhere(fn ($sub) => $sub->where('status', 'expired')->where('token_expired_at', '>', now()->subMinutes(120)));
+            })
+            ->latest('id')
+            ->first();
+
         return view('monitoring.index', [
             'summary' => $this->monitoringService->summaryFor($user),
             'sessions' => $this->monitoringService->sessionsFor($user, $filter),
@@ -46,6 +60,7 @@ class MonitoringController extends Controller
             'selectedExamUrlId' => $selectedExamUrlId,
             'activeViolationToken' => $activeViolationToken,
             'activeExitToken' => $activeExitToken,
+            'activeSubscription' => $activeSubscription,
         ]);
     }
 

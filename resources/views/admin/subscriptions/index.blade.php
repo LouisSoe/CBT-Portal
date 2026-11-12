@@ -143,17 +143,24 @@
                                     </td>
 
                                     <td class="text-end">
-                                        @if ($sub->status !== 'cancelled')
-                                            <form method="POST" action="{{ route('admin.subscriptions.cancel', $sub) }}" class="d-inline"
-                                                  onsubmit="return confirm('Batalkan pesanan token #{{ $sub->order_id }}?');">
-                                                @csrf
-                                                <button type="submit" class="btn btn-sm btn-light rounded-3 text-danger" title="Batalkan token/pesanan">
-                                                    <i class="bi bi-x-circle me-1"></i> Batalkan
-                                                </button>
-                                            </form>
-                                        @else
-                                            <span class="text-muted small">Dibatalkan</span>
-                                        @endif
+                                        <div class="d-inline-flex gap-1">
+                                            <button type="button" class="btn btn-sm btn-outline-primary rounded-3 px-2"
+                                                    title="Ubah Kuota & Masa Berlaku"
+                                                    onclick="openOverrideModal(@js($sub->id), @js($sub->order_id), @js($sub->token), @js($sub->max_students), @js($sub->token_expired_at?->format('Y-m-d\TH:i')))">
+                                                <i class="bi bi-pencil-square"></i> Ubah
+                                            </button>
+                                            @if ($sub->status !== 'cancelled')
+                                                <form method="POST" action="{{ route('admin.subscriptions.cancel', $sub) }}" class="d-inline"
+                                                      onsubmit="return confirm('Batalkan pesanan token #{{ $sub->order_id }}?');">
+                                                    @csrf
+                                                    <button type="submit" class="btn btn-sm btn-light rounded-3 text-danger" title="Batalkan token/pesanan">
+                                                        <i class="bi bi-x-circle me-1"></i> Batalkan
+                                                    </button>
+                                                </form>
+                                            @else
+                                                <span class="text-muted small align-self-center">Dibatalkan</span>
+                                            @endif
+                                        </div>
                                     </td>
                                 </tr>
                             @endforeach
@@ -167,4 +174,112 @@
             @endif
         </div>
     </div>
+
+    {{-- Modal Override Kuota & Durasi Token (Super Admin) --}}
+    <div class="modal fade" id="overrideModal" tabindex="-1" aria-labelledby="overrideModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content rounded-4 border-0 shadow">
+                <form id="overrideForm" method="POST" action="">
+                    @csrf
+                    <div class="modal-header border-0 pb-0">
+                        <div>
+                            <h5 class="modal-title fw-bold text-dark" id="overrideModalLabel">Ubah Kuota & Waktu Token</h5>
+                            <p class="text-secondary small mb-0" id="overrideOrderDisplay">-</p>
+                        </div>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
+                    </div>
+
+                    <div class="modal-body p-4">
+                        <div class="mb-3">
+                            <label class="form-label small fw-semibold text-secondary">KODE TOKEN</label>
+                            <input type="text" id="overrideTokenDisplay" class="form-control rounded-3 font-monospace bg-light fw-bold" readonly>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="override_max_students" class="form-label small fw-semibold text-dark">Kapasitas Maksimal Siswa</label>
+                            <div class="input-group">
+                                <input type="number" name="max_students" id="override_max_students" class="form-control rounded-start-3" min="1" placeholder="Kosongkan jika Unlimited">
+                                <span class="input-group-text bg-light">Siswa</span>
+                            </div>
+                            <div class="form-check mt-1">
+                                <input class="form-check-input" type="checkbox" name="is_unlimited" value="1" id="override_is_unlimited" onchange="toggleUnlimited(this.checked)">
+                                <label class="form-check-label small text-secondary" for="override_is_unlimited">
+                                    Setel Siswa Tanpa Batas (Unlimited)
+                                </label>
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label small fw-semibold text-dark">Perpanjang Waktu Instan</label>
+                            <div class="d-flex flex-wrap gap-2">
+                                <button type="button" class="btn btn-sm btn-outline-secondary rounded-3" onclick="setAddMinutes(5)">+5 Menit</button>
+                                <button type="button" class="btn btn-sm btn-outline-secondary rounded-3" onclick="setAddMinutes(15)">+15 Menit</button>
+                                <button type="button" class="btn btn-sm btn-outline-secondary rounded-3" onclick="setAddMinutes(30)">+30 Menit</button>
+                                <button type="button" class="btn btn-sm btn-outline-secondary rounded-3" onclick="setAddMinutes(60)">+1 Jam</button>
+                            </div>
+                            <input type="hidden" name="add_minutes" id="override_add_minutes">
+                            <div id="addMinutesNotice" class="small text-success fw-semibold mt-1" style="display: none;"></div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="override_token_expired_at" class="form-label small fw-semibold text-dark">Atau Tentukan Tanggal & Jam Kedaluwarsa</label>
+                            <input type="datetime-local" name="token_expired_at" id="override_token_expired_at" class="form-control rounded-3">
+                        </div>
+                    </div>
+
+                    <div class="modal-footer border-0 pt-0">
+                        <button type="button" class="btn btn-light border rounded-3 px-4" data-bs-dismiss="modal">Batal</button>
+                        <button type="submit" class="btn btn-primary rounded-3 px-4 fw-semibold">Simpan Perubahan</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
 @endsection
+
+@push('scripts')
+<script>
+    function openOverrideModal(subscriptionId, orderId, tokenStr, maxStudents, expiredAt) {
+        const form = document.getElementById('overrideForm');
+        form.action = `/admin/token/${subscriptionId}/override`;
+        document.getElementById('overrideOrderDisplay').innerText = `Order ID: #${orderId}`;
+        document.getElementById('overrideTokenDisplay').value = tokenStr || '-';
+
+        const maxStudentsInput = document.getElementById('override_max_students');
+        const unlimitedCheck = document.getElementById('override_is_unlimited');
+
+        if (maxStudents === null || maxStudents === undefined || maxStudents === '') {
+            unlimitedCheck.checked = true;
+            maxStudentsInput.value = '';
+            maxStudentsInput.disabled = true;
+        } else {
+            unlimitedCheck.checked = false;
+            maxStudentsInput.value = maxStudents;
+            maxStudentsInput.disabled = false;
+        }
+
+        document.getElementById('override_token_expired_at').value = expiredAt || '';
+        document.getElementById('override_add_minutes').value = '';
+        document.getElementById('addMinutesNotice').style.display = 'none';
+
+        new bootstrap.Modal(document.getElementById('overrideModal')).show();
+    }
+
+    function toggleUnlimited(isUnlimited) {
+        const input = document.getElementById('override_max_students');
+        if (isUnlimited) {
+            input.value = '';
+            input.disabled = true;
+        } else {
+            input.disabled = false;
+        }
+    }
+
+    function setAddMinutes(minutes) {
+        document.getElementById('override_add_minutes').value = minutes;
+        const notice = document.getElementById('addMinutesNotice');
+        notice.innerText = `Akan menambah +${minutes} menit dari waktu selesai atau sekarang.`;
+        notice.style.display = 'block';
+    }
+</script>
+@endpush

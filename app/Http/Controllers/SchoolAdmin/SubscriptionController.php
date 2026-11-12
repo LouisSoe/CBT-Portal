@@ -9,6 +9,7 @@ use App\Models\ExamUrl;
 use App\Models\PlanOption;
 use App\Models\Subscription;
 use App\Models\User;
+use App\Services\AdminService;
 use App\Services\SubscriptionService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -26,6 +27,7 @@ class SubscriptionController extends Controller
 {
     public function __construct(
         private readonly SubscriptionService $subscriptionService,
+        private readonly AdminService $adminService,
     ) {}
 
     /**
@@ -206,5 +208,30 @@ class SubscriptionController extends Controller
         }
 
         return back()->with('success', 'Token berhasil diperbarui: '.implode(' dan ', $messages).'.');
+    }
+
+    /**
+     * Override kuota siswa dan masa berlaku token untuk sekolah.
+     */
+    public function override(Request $request, Subscription $subscription): RedirectResponse
+    {
+        $admin = auth()->user();
+        $isSchoolToken = $subscription->user_id === $admin->id
+            || ($subscription->user && $subscription->user->school_id === $admin->school_id)
+            || ($subscription->assignedTo && $subscription->assignedTo->school_id === $admin->school_id);
+
+        abort_unless($isSchoolToken, 403, 'Anda tidak berhak mengubah token ini.');
+
+        $validated = $request->validate([
+            'max_students' => ['nullable', 'integer', 'min:1'],
+            'is_unlimited' => ['nullable', 'boolean'],
+            'token_expired_at' => ['nullable', 'date'],
+            'add_minutes' => ['nullable', 'integer', 'min:1'],
+            'status' => ['nullable', 'string', 'in:paid,pending,expired,cancelled'],
+        ]);
+
+        $this->adminService->overrideSubscription($subscription, $admin, $validated);
+
+        return back()->with('success', "Kuota & durasi token {$subscription->token} (#{$subscription->order_id}) berhasil diperbarui.");
     }
 }

@@ -47,6 +47,56 @@
         </div>
     </div>
 
+    @if ($activeSubscription)
+        {{-- BANNER TOKEN AKTIF, SISA WAKTU & TAMBAH KUOTA --}}
+        <div class="card border-0 rounded-4 shadow-sm-custom bg-white mb-4">
+            <div class="card-body p-3 p-md-4">
+                <div class="d-flex flex-column flex-lg-row justify-content-between align-items-start align-items-lg-center gap-3">
+                    <div class="d-flex align-items-center gap-3">
+                        <div class="rounded-3 p-2 bg-primary-subtle text-primary d-flex align-items-center justify-content-center" style="width: 48px; height: 48px;">
+                            <i class="bi bi-key-fill fs-4"></i>
+                        </div>
+                        <div>
+                            <div class="d-flex align-items-center gap-2 mb-1">
+                                <span class="badge bg-light text-dark border">TOKEN UJIAN AKTIF</span>
+                                <span class="font-monospace fw-bold text-dark fs-5">{{ $activeSubscription->token }}</span>
+                                <button type="button" class="btn btn-sm btn-link p-0 text-secondary" onclick="copyText(@js($activeSubscription->token), this)" title="Salin Token">
+                                    <i class="bi bi-clipboard"></i>
+                                </button>
+                            </div>
+                            <div class="small text-secondary">
+                                Kuota: <strong class="text-dark">{{ $activeSubscription->quotaLabel() }}</strong>
+                                &bull; Berakhir: <strong class="text-dark">{{ $activeSubscription->token_expired_at?->translatedFormat('d M Y, H:i') ?? 'Belum Diatur' }} WIB</strong>
+                                @if ($activeSubscription->emergency_extensions_used >= 1)
+                                    &bull; <span class="text-muted"><i class="bi bi-check-circle me-1"></i>Darurat 5m Terpakai</span>
+                                @endif
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="d-flex flex-wrap align-items-center gap-2">
+                        @if ($activeSubscription->canExtendEmergency())
+                            <form method="POST" action="{{ route('subscriptions.extend-emergency', $activeSubscription) }}" class="d-inline"
+                                  onsubmit="return confirm('Perpanjang waktu ujian sebesar +5 MENIT gratis secara darurat? (Maksimal 1x pemakaian)')">
+                                @csrf
+                                <button type="submit" class="btn btn-warning rounded-3 px-3 fw-semibold text-dark shadow-sm">
+                                    <i class="bi bi-stopwatch me-1"></i> +5 Mnt Darurat (Gratis)
+                                </button>
+                            </form>
+                        @endif
+                        <button type="button" class="btn btn-outline-success rounded-3 px-3"
+                                onclick="openAddonModal(@js($activeSubscription->id), @js($activeSubscription->token), @js($activeSubscription->maxStudents() ?? 'Unlimited'), @js($activeSubscription->quotaLabel()))">
+                            <i class="bi bi-plus-circle me-1"></i> Tambah Kuota / Waktu
+                        </button>
+                        <a href="{{ route('subscriptions.index') }}" class="btn btn-outline-secondary rounded-3 px-3">
+                            <i class="bi bi-gear me-1"></i> Kelola Token
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    @endif
+
     {{-- QUICK PROCTOR TOKENS (Token Pelanggaran & Token Keluar) --}}
     <div class="card border-0 rounded-4 shadow-sm-custom bg-white mb-4">
         <div class="card-body p-4">
@@ -310,6 +360,141 @@
             </div>
         </div>
     </div>
+
+    {{-- Modal Tambah Kuota & Durasi (Addon) --}}
+    <div class="modal fade" id="addonModal" tabindex="-1" aria-labelledby="addonModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content rounded-4 border-0 shadow">
+                <form id="addonForm" method="POST" action="">
+                    @csrf
+                    <div class="modal-header border-0 pb-0">
+                        <div>
+                            <h5 class="modal-title fw-bold text-dark" id="addonModalLabel">Tambah Kuota / Waktu Token</h5>
+                            <p class="text-secondary small mb-0">Kode token siswa tidak berubah saat diperpanjang atau ditambah kuota.</p>
+                        </div>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
+                    </div>
+
+                    <div class="modal-body p-4">
+                        <div class="p-3 rounded-3 bg-light border mb-3">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <div>
+                                    <span class="text-secondary small d-block">TOKEN AKTIF</span>
+                                    <strong class="font-monospace fs-5 text-dark" id="addonModalTokenDisplay">-</strong>
+                                </div>
+                                <div class="text-end">
+                                    <span class="text-secondary small d-block">KUOTA SAAT INI</span>
+                                    <span class="badge bg-white text-dark border" id="addonModalQuotaDisplay">-</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        {{-- Nav pills pilihan kategori addon --}}
+                        <ul class="nav nav-pills nav-fill mb-3 p-1 bg-light rounded-3" role="tablist">
+                            <li class="nav-item" role="presentation">
+                                <button class="nav-link active rounded-2 py-2 fw-semibold" id="tab-duration" data-bs-toggle="pill" data-bs-target="#panel-duration" type="button" role="tab" onclick="selectAddonType('extra_duration')">
+                                    <i class="bi bi-clock-history me-1"></i> Tambah Durasi
+                                </button>
+                            </li>
+                            <li class="nav-item" role="presentation">
+                                <button class="nav-link rounded-2 py-2 fw-semibold" id="tab-quota" data-bs-toggle="pill" data-bs-target="#panel-quota" type="button" role="tab" onclick="selectAddonType('extra_students')">
+                                    <i class="bi bi-people me-1"></i> Tambah Kuota Siswa
+                                </button>
+                            </li>
+                        </ul>
+
+                        <input type="hidden" name="type" id="addonTypeInput" value="extra_duration">
+
+                        <div class="tab-content">
+                            {{-- Panel Tambah Durasi --}}
+                            <div class="tab-pane fade show active" id="panel-duration" role="tabpanel">
+                                <label class="form-label small fw-semibold text-secondary mb-2">Pilih Tambahan Waktu Ujian:</label>
+                                <div class="d-flex flex-column gap-2">
+                                    <label class="p-3 rounded-3 border d-flex justify-content-between align-items-center cursor-pointer hover-bg-light" style="cursor: pointer;">
+                                        <div class="d-flex align-items-center gap-2">
+                                            <input type="radio" name="option_value" value="30" class="form-check-input mt-0" checked>
+                                            <div>
+                                                <strong class="text-dark d-block">+30 Menit</strong>
+                                                <span class="text-secondary small">Cocok untuk tambahan waktu darurat di kelas</span>
+                                            </div>
+                                        </div>
+                                        <span class="badge bg-primary-subtle text-primary fw-semibold px-2 py-1">Rp 3.000</span>
+                                    </label>
+                                    <label class="p-3 rounded-3 border d-flex justify-content-between align-items-center cursor-pointer hover-bg-light" style="cursor: pointer;">
+                                        <div class="d-flex align-items-center gap-2">
+                                            <input type="radio" name="option_value" value="60" class="form-check-input mt-0">
+                                            <div>
+                                                <strong class="text-dark d-block">+1 Jam (60 Menit)</strong>
+                                                <span class="text-secondary small">Cukup untuk 1 sesi ujian tambahan</span>
+                                            </div>
+                                        </div>
+                                        <span class="badge bg-primary-subtle text-primary fw-semibold px-2 py-1">Rp 5.000</span>
+                                    </label>
+                                    <label class="p-3 rounded-3 border d-flex justify-content-between align-items-center cursor-pointer hover-bg-light" style="cursor: pointer;">
+                                        <div class="d-flex align-items-center gap-2">
+                                            <input type="radio" name="option_value" value="120" class="form-check-input mt-0">
+                                            <div>
+                                                <strong class="text-dark d-block">+2 Jam (120 Menit)</strong>
+                                                <span class="text-secondary small">Perpanjangan hingga akhir hari sekolah</span>
+                                            </div>
+                                        </div>
+                                        <span class="badge bg-primary-subtle text-primary fw-semibold px-2 py-1">Rp 8.000</span>
+                                    </label>
+                                </div>
+                            </div>
+
+                            {{-- Panel Tambah Kuota Siswa --}}
+                            <div class="tab-pane fade" id="panel-quota" role="tabpanel">
+                                <label class="form-label small fw-semibold text-secondary mb-2">Pilih Kapasitas Tambahan Siswa:</label>
+                                <div class="d-flex flex-column gap-2">
+                                    <label class="p-3 rounded-3 border d-flex justify-content-between align-items-center cursor-pointer hover-bg-light" style="cursor: pointer;">
+                                        <div class="d-flex align-items-center gap-2">
+                                            <input type="radio" name="option_value" value="10" class="form-check-input mt-0" disabled>
+                                            <div>
+                                                <strong class="text-dark d-block">+10 Siswa</strong>
+                                                <span class="text-secondary small">Untuk siswa susulan atau kelas tambahan kecil</span>
+                                            </div>
+                                        </div>
+                                        <span class="badge bg-success-subtle text-success fw-semibold px-2 py-1">Rp 5.000</span>
+                                    </label>
+                                    <label class="p-3 rounded-3 border d-flex justify-content-between align-items-center cursor-pointer hover-bg-light" style="cursor: pointer;">
+                                        <div class="d-flex align-items-center gap-2">
+                                            <input type="radio" name="option_value" value="25" class="form-check-input mt-0" disabled>
+                                            <div>
+                                                <strong class="text-dark d-block">+25 Siswa</strong>
+                                                <span class="text-secondary small">Muat hingga 1 rombel tambahan</span>
+                                            </div>
+                                        </div>
+                                        <span class="badge bg-success-subtle text-success fw-semibold px-2 py-1">Rp 10.000</span>
+                                    </label>
+                                    <label class="p-3 rounded-3 border d-flex justify-content-between align-items-center cursor-pointer hover-bg-light" style="cursor: pointer;">
+                                        <div class="d-flex align-items-center gap-2">
+                                            <input type="radio" name="option_value" value="0" class="form-check-input mt-0" disabled>
+                                            <div>
+                                                <strong class="text-dark d-block">Upgrade ke Tanpa Batas (Unlimited)</strong>
+                                                <span class="text-secondary small">Bebas seluruh siswa masuk tanpa batas kuota</span>
+                                            </div>
+                                        </div>
+                                        <span class="badge bg-warning-subtle text-warning-emphasis fw-semibold px-2 py-1">Rp 20.000</span>
+                                    </label>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="alert alert-info border-0 rounded-3 mt-3 mb-0 d-flex gap-2 align-items-center small">
+                            <i class="bi bi-shield-check fs-5 text-primary flex-shrink-0"></i>
+                            <div>Perubahan langsung aktif dan siswa yang sedang mengerjakan ujian tidak akan terputus.</div>
+                        </div>
+                    </div>
+
+                    <div class="modal-footer border-0 pt-0">
+                        <button type="button" class="btn btn-light border rounded-3 px-4" data-bs-dismiss="modal">Batal</button>
+                        <button type="submit" class="btn btn-primary rounded-3 px-4 fw-semibold">Konfirmasi & Aktifkan</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
 @endsection
 
 @push('scripts')
@@ -336,6 +521,41 @@
             btn.classList.remove('btn-success');
             btn.classList.add('btn-outline-secondary');
         }, 2000);
+    }
+
+    function openAddonModal(subscriptionId, tokenStr, currentQuota, quotaLabel) {
+        const form = document.getElementById('addonForm');
+        form.action = `/token/${subscriptionId}/addons`;
+        document.getElementById('addonModalTokenDisplay').innerText = tokenStr || '-';
+        document.getElementById('addonModalQuotaDisplay').innerText = quotaLabel || (currentQuota ? currentQuota + ' Siswa' : 'Unlimited');
+        selectAddonType('extra_duration');
+        new bootstrap.Modal(document.getElementById('addonModal')).show();
+    }
+
+    function selectAddonType(type) {
+        document.getElementById('addonTypeInput').value = type;
+        const durationInputs = document.querySelectorAll('#panel-duration input[type="radio"]');
+        const quotaInputs = document.querySelectorAll('#panel-quota input[type="radio"]');
+
+        if (type === 'extra_duration') {
+            durationInputs.forEach((el, idx) => {
+                el.disabled = false;
+                if (idx === 0) el.checked = true;
+            });
+            quotaInputs.forEach(el => {
+                el.disabled = true;
+                el.checked = false;
+            });
+        } else {
+            quotaInputs.forEach((el, idx) => {
+                el.disabled = false;
+                if (idx === 0) el.checked = true;
+            });
+            durationInputs.forEach(el => {
+                el.disabled = true;
+                el.checked = false;
+            });
+        }
     }
 
     (function () {

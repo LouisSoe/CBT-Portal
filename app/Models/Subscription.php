@@ -25,6 +25,9 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
     'exam_url_id',
     'plan_option_id',
     'max_students',
+    'emergency_extensions_used',
+    'extra_duration_minutes',
+    'extra_students_added',
     'order_id',
     'token',
     'token_expired_at',
@@ -53,6 +56,9 @@ class Subscription extends Model
             'paid_at' => 'datetime',
             'amount' => 'decimal:2',
             'max_students' => 'integer',
+            'emergency_extensions_used' => 'integer',
+            'extra_duration_minutes' => 'integer',
+            'extra_students_added' => 'integer',
         ];
     }
 
@@ -102,9 +108,116 @@ class Subscription extends Model
         return $this->hasMany(ActivationSession::class);
     }
 
+    public function addons(): HasMany
+    {
+        return $this->hasMany(SubscriptionAddon::class);
+    }
+
     public function isPaid(): bool
     {
         return $this->status === 'paid';
+    }
+
+    /**
+     * Apakah token ini berhak mendapatkan perpanjangan darurat gratis (+5 menit).
+     * Syarat:
+     * - Memiliki token ujian.
+     * - Status 'paid' ATAU status 'expired' yang baru saja kedaluwarsa (dalam 2 jam terakhir).
+     * - Belum pernah memakai jatah darurat (emergency_extensions_used < 1).
+     */
+    public function canExtendEmergency(): bool
+    {
+        if (empty($this->token) || $this->emergency_extensions_used >= 1) {
+            return false;
+        }
+
+        if ($this->isPaid()) {
+            return true;
+        }
+
+        if ($this->status === 'expired' && $this->token_expired_at && $this->token_expired_at->diffInMinutes(now(), false) <= 120) {
+            return true;
+        }
+
+        return false;
+    }
+
+    /**
+     * Lakukan perpanjangan darurat (default 5 menit).
+     */
+    public function extendEmergency(int $minutes = 5): void
+    {
+        $baseTime = ($this->token_expired_at && $this->token_expired_at->isFuture())
+            ? $this->token_expired_at
+            : now();
+
+        $newExpiredAt = $baseTime->copy()->addMinutes($minutes);
+
+        $this->update([
+            'token_expired_at' => $newExpiredAt,
+            'scheduled_end_at' => $newExpiredAt,
+            'status' => 'paid',
+            'emergency_extensions_used' => $this->emergency_extensions_used + 1,
+            'extra_duration_minutes' => $this->extra_duration_minutes + $minutes,
+        ]);
+
+        $this->addons()->create([
+            'user_id' => $this->effectiveUser()->id,
+            'order_id' => 'EMERGENCY-'.strtoupper(bin2hex(random_bytes(6))),
+            'type' => 'emergency_extension',
+            'extra_minutes' => $minutes,
+            'extra_students' => 0,
+            'amount' => 0,
+            'status' => 'paid',
+            'payment_method' => 'emergency_free',
+            'paid_at' => now(),
+            'notes' => "Perpanjangan darurat gratis {$minutes} menit.",
+        ]);
+    }
+
+    /**
+     * Perpanjang durasi token (dalam menit).
+     */
+    public function extendDuration(int $minutes): void
+    {
+        $baseTime = ($this->token_expired_at && $this->token_expired_at->isFuture())
+            ? $this->token_expired_at
+            : now();
+
+        $newExpiredAt = $baseTime->copy()->addMinutes($minutes);
+
+        $this->update([
+            'token_expired_at' => $newExpiredAt,
+            'scheduled_end_at' => $newExpiredAt,
+            'status' => 'paid',
+            'extra_duration_minutes' => $this->extra_duration_minutes + $minutes,
+        ]);
+    }
+
+    /**
+     * Tambah kuota kapasitas siswa untuk token ini.
+     */
+    public function addStudentQuota(int $extraStudents): void
+    {
+        if ($this->max_students === null && $this->planOption?->max_students === null) {
+            return;
+        }
+
+        $currentMax = $this->maxStudents() ?? 40;
+        $this->update([
+            'max_students' => $currentMax + $extraStudents,
+            'extra_students_added' => $this->extra_students_added + $extraStudents,
+        ]);
+    }
+
+    /**
+     * Upgrade kuota token menjadi Unlimited (tanpa batas siswa).
+     */
+    public function upgradeToUnlimitedStudents(): void
+    {
+        $this->update([
+            'max_students' => 0,
+        ]);
     }
 
     /**
@@ -136,6 +249,10 @@ class Subscription extends Model
      */
     public function maxStudents(): ?int
     {
+        if ($this->max_students === 0) {
+            return null;
+        }
+
         return $this->max_students ?? $this->planOption?->max_students;
     }
 

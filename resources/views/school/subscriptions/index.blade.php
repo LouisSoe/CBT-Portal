@@ -120,12 +120,20 @@
                                                 <i class="bi bi-credit-card me-1"></i> Bayar
                                             </a>
                                         @elseif ($sub->isPaid())
-                                            <button type="button"
-                                                class="btn btn-sm btn-outline-secondary rounded-3"
-                                                data-bs-toggle="modal"
-                                                data-bs-target="#assignModal{{ $sub->id }}">
-                                                <i class="bi bi-sliders me-1"></i> Atur Token
-                                            </button>
+                                            <div class="d-inline-flex gap-1">
+                                                <button type="button"
+                                                    class="btn btn-sm btn-outline-primary rounded-3"
+                                                    onclick="openSchoolOverrideModal(@js($sub->id), @js($sub->order_id), @js($sub->token), @js($sub->max_students), @js($sub->token_expired_at?->format('Y-m-d\TH:i')))"
+                                                    title="Ubah Kuota & Perpanjang Waktu">
+                                                    <i class="bi bi-clock-history"></i> Kuota & Waktu
+                                                </button>
+                                                <button type="button"
+                                                    class="btn btn-sm btn-outline-secondary rounded-3"
+                                                    data-bs-toggle="modal"
+                                                    data-bs-target="#assignModal{{ $sub->id }}">
+                                                    <i class="bi bi-sliders me-1"></i> Penugasan
+                                                </button>
+                                            </div>
                                         @endif
                                     </td>
                                 </tr>
@@ -203,5 +211,113 @@
             @endif
         </div>
     </div>
+
+    {{-- Modal Override Kuota & Durasi Token (School Admin) --}}
+    <div class="modal fade" id="schoolOverrideModal" tabindex="-1" aria-labelledby="schoolOverrideModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content rounded-4 border-0 shadow">
+                <form id="schoolOverrideForm" method="POST" action="">
+                    @csrf
+                    <div class="modal-header border-0 pb-0">
+                        <div>
+                            <h5 class="modal-title fw-bold text-dark" id="schoolOverrideModalLabel">Ubah Kuota & Waktu Token</h5>
+                            <p class="text-secondary small mb-0" id="schoolOverrideOrderDisplay">-</p>
+                        </div>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
+                    </div>
+
+                    <div class="modal-body p-4">
+                        <div class="mb-3">
+                            <label class="form-label small fw-semibold text-secondary">KODE TOKEN</label>
+                            <input type="text" id="schoolOverrideTokenDisplay" class="form-control rounded-3 font-monospace bg-light fw-bold" readonly>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="school_override_max_students" class="form-label small fw-semibold text-dark">Kapasitas Maksimal Siswa</label>
+                            <div class="input-group">
+                                <input type="number" name="max_students" id="school_override_max_students" class="form-control rounded-start-3" min="1" placeholder="Kosongkan jika Unlimited">
+                                <span class="input-group-text bg-light">Siswa</span>
+                            </div>
+                            <div class="form-check mt-1">
+                                <input class="form-check-input" type="checkbox" name="is_unlimited" value="1" id="school_override_is_unlimited" onchange="toggleSchoolUnlimited(this.checked)">
+                                <label class="form-check-label small text-secondary" for="school_override_is_unlimited">
+                                    Setel Siswa Tanpa Batas (Unlimited)
+                                </label>
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label small fw-semibold text-dark">Perpanjang Waktu Instan</label>
+                            <div class="d-flex flex-wrap gap-2">
+                                <button type="button" class="btn btn-sm btn-outline-secondary rounded-3" onclick="setSchoolAddMinutes(5)">+5 Menit</button>
+                                <button type="button" class="btn btn-sm btn-outline-secondary rounded-3" onclick="setSchoolAddMinutes(15)">+15 Menit</button>
+                                <button type="button" class="btn btn-sm btn-outline-secondary rounded-3" onclick="setSchoolAddMinutes(30)">+30 Menit</button>
+                                <button type="button" class="btn btn-sm btn-outline-secondary rounded-3" onclick="setSchoolAddMinutes(60)">+1 Jam</button>
+                            </div>
+                            <input type="hidden" name="add_minutes" id="school_override_add_minutes">
+                            <div id="schoolAddMinutesNotice" class="small text-success fw-semibold mt-1" style="display: none;"></div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="school_override_token_expired_at" class="form-label small fw-semibold text-dark">Atau Tentukan Tanggal & Jam Kedaluwarsa</label>
+                            <input type="datetime-local" name="token_expired_at" id="school_override_token_expired_at" class="form-control rounded-3">
+                        </div>
+                    </div>
+
+                    <div class="modal-footer border-0 pt-0">
+                        <button type="button" class="btn btn-light border rounded-3 px-4" data-bs-dismiss="modal">Batal</button>
+                        <button type="submit" class="btn btn-primary rounded-3 px-4 fw-semibold">Simpan Perubahan</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
 @endsection
+
+@push('scripts')
+<script>
+    function openSchoolOverrideModal(subscriptionId, orderId, tokenStr, maxStudents, expiredAt) {
+        const form = document.getElementById('schoolOverrideForm');
+        form.action = `/school/token/${subscriptionId}/override`;
+        document.getElementById('schoolOverrideOrderDisplay').innerText = `Order ID: #${orderId}`;
+        document.getElementById('schoolOverrideTokenDisplay').value = tokenStr || '-';
+
+        const maxStudentsInput = document.getElementById('school_override_max_students');
+        const unlimitedCheck = document.getElementById('school_override_is_unlimited');
+
+        if (maxStudents === null || maxStudents === undefined || maxStudents === '') {
+            unlimitedCheck.checked = true;
+            maxStudentsInput.value = '';
+            maxStudentsInput.disabled = true;
+        } else {
+            unlimitedCheck.checked = false;
+            maxStudentsInput.value = maxStudents;
+            maxStudentsInput.disabled = false;
+        }
+
+        document.getElementById('school_override_token_expired_at').value = expiredAt || '';
+        document.getElementById('school_override_add_minutes').value = '';
+        document.getElementById('schoolAddMinutesNotice').style.display = 'none';
+
+        new bootstrap.Modal(document.getElementById('schoolOverrideModal')).show();
+    }
+
+    function toggleSchoolUnlimited(isUnlimited) {
+        const input = document.getElementById('school_override_max_students');
+        if (isUnlimited) {
+            input.value = '';
+            input.disabled = true;
+        } else {
+            input.disabled = false;
+        }
+    }
+
+    function setSchoolAddMinutes(minutes) {
+        document.getElementById('school_override_add_minutes').value = minutes;
+        const notice = document.getElementById('schoolAddMinutesNotice');
+        notice.innerText = `Akan menambah +${minutes} menit dari waktu selesai atau sekarang.`;
+        notice.style.display = 'block';
+    }
+</script>
+@endpush
 
