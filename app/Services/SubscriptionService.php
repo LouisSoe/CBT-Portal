@@ -123,10 +123,13 @@ class SubscriptionService
             $scheduledEndAt = $scheduledStartAt->copy()->addHours($planOption->duration_hours);
         }
 
-        return DB::transaction(function () use ($user, $planOption, $orderId, $paymentMethod, $vaNumber, $scheduledStartAt, $scheduledEndAt) {
+        $examUrlId = ! empty($data['exam_url_id']) ? (int) $data['exam_url_id'] : null;
+
+        return DB::transaction(function () use ($user, $planOption, $orderId, $paymentMethod, $vaNumber, $scheduledStartAt, $scheduledEndAt, $examUrlId) {
             return Subscription::create([
                 'user_id' => $user->id,
                 'plan_option_id' => $planOption->id,
+                'exam_url_id' => $examUrlId,
                 'max_students' => $planOption->max_students,
                 'order_id' => $orderId,
                 'status' => 'pending',

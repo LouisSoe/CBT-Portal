@@ -84,8 +84,14 @@ class ActivationService
         $examUrl = $this->resolveActiveExamUrl($subscription);
 
         if (! $examUrl) {
+            if ($subscription->examUrl && ! $subscription->examUrl->is_active) {
+                throw ValidationException::withMessages([
+                    'token' => 'Tautan soal ujian yang terhubung ke token ini sedang dinonaktifkan oleh guru Anda. Silakan hubungi guru pengawas.',
+                ]);
+            }
+
             throw ValidationException::withMessages([
-                'token' => 'Guru belum mengatur URL ujian. Silakan hubungi guru Anda.',
+                'token' => 'Token ini belum dihubungkan ke tautan soal ujian oleh guru Anda. Silakan hubungi guru pengawas.',
             ]);
         }
 
@@ -226,18 +232,12 @@ class ActivationService
 
     /**
      * URL ujian aktif yang dipasangkan ke token.
+     * Token WAJIB dipasangkan langsung ke link soal ujian (tidak meminjam fallback).
      */
     private function resolveActiveExamUrl(Subscription $subscription): ?ExamUrl
     {
-        // 1. URL yang dipasangkan langsung ke subscription
         if ($subscription->examUrl) {
             return $subscription->examUrl->is_active ? $subscription->examUrl : null;
-        }
-
-        // 2. Fallback: URL aktif dari preferensi guru pemilik / penerima token
-        $setting = $subscription->effectiveUser()->setting;
-        if ($setting && $setting->activeExamUrl) {
-            return $setting->activeExamUrl->is_active ? $setting->activeExamUrl : null;
         }
 
         return null;

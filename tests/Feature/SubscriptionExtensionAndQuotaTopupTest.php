@@ -6,6 +6,7 @@ use App\Models\ExamUrl;
 use App\Models\School;
 use App\Models\Subscription;
 use App\Models\SubscriptionAddon;
+use App\Models\TeacherSetting;
 use App\Models\User;
 use App\Services\MidtransService;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
@@ -290,5 +291,53 @@ class SubscriptionExtensionAndQuotaTopupTest extends TestCase
         $subscription->refresh();
         $this->assertTrue($subscription->isUnlimitedStudents());
         $this->assertNull($subscription->maxStudents());
+    }
+
+    public function test_token_baru_yang_belum_dihubungkan_ke_ujian_ditolak_meskipun_guru_punya_ujian_aktif_sebelumnya(): void
+    {
+        $teacher = User::factory()->create();
+        $oldExam = ExamUrl::factory()->create([
+            'user_id' => $teacher->id,
+            'exam_name' => 'Ujian Lama yang Aktif',
+            'is_active' => true,
+        ]);
+        TeacherSetting::create([
+            'user_id' => $teacher->id,
+            'active_exam_url_id' => $oldExam->id,
+        ]);
+
+        // Buat subscription baru yang BELUM dihubungkan ke soal ujian (exam_url_id = null)
+        $newSubscription = Subscription::factory()->paid(2)->create([
+            'user_id' => $teacher->id,
+            'exam_url_id' => null,
+            'token_expired_at' => now()->addHours(2),
+        ]);
+
+        // Siswa mencoba masuk menggunakan token baru yang belum dihubungkan -> Harus DITOLAK
+        $response = $this->postJson('/api/activation/verify', [
+            'token' => $newSubscription->token,
+            'student_name' => 'Siswa Baru',
+        ]);
+
+        $response->assertStatus(422);
+        $response->assertJsonPath('message', 'Token ini belum dihubungkan ke tautan soal ujian oleh guru Anda. Silakan hubungi guru pengawas.');
+
+        // Guru menghubungkan token ke ujian baru
+        $newExam = ExamUrl::factory()->create([
+            'user_id' => $teacher->id,
+            'exam_name' => 'Ujian Baru',
+            'is_active' => true,
+        ]);
+        $newSubscription->update(['exam_url_id' => $newExam->id]);
+
+        // Siswa mencoba masuk lagi -> Berhasil dan mendapatkan URL ujian baru!
+        $responseAfter = $this->postJson('/api/activation/verify', [
+            'token' => $newSubscription->token,
+            'student_name' => 'Siswa Baru',
+        ]);
+
+        $responseAfter->assertOk();
+        $responseAfter->assertJsonPath('data.exam_name', 'Ujian Baru');
+        $responseAfter->assertJsonPath('data.redirect_url', $newExam->url);
     }
 }

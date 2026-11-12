@@ -82,6 +82,35 @@
                     </div>
                 </div>
 
+                {{-- Hubungkan Link Soal Ujian (Opsional) --}}
+                <div class="card border-0 rounded-4 shadow-sm-custom bg-white mb-4">
+                    <div class="card-body p-4">
+                        <div class="d-flex align-items-center justify-content-between mb-2">
+                            <h6 class="text-secondary fw-semibold small mb-0" style="letter-spacing: .5px;">
+                                HUBUNGKAN LINK SOAL UJIAN
+                            </h6>
+                            <span class="badge bg-light text-secondary border small">Opsional</span>
+                        </div>
+                        <p class="text-secondary small mb-3">
+                            Pilih soal ujian yang akan langsung terbuka saat siswa memasukkan token ini. Jika belum siap, Anda juga dapat menghubungkannya nanti di riwayat token.
+                        </p>
+
+                        <div>
+                            <select name="exam_url_id" id="exam_url_id" class="form-select rounded-3 py-2">
+                                <option value="">-- Hubungkan Nanti (Setelah Pembayaran) --</option>
+                                @foreach ($examUrls as $eu)
+                                    <option value="{{ $eu->id }}" {{ old('exam_url_id') == $eu->id ? 'selected' : '' }}>
+                                        {{ $eu->exam_name }}
+                                    </option>
+                                @endforeach
+                            </select>
+                            <div class="form-text small text-secondary mt-1">
+                                <i class="bi bi-info-circle me-1"></i>Siswa hanya dapat masuk ke ujian jika token sudah terhubung ke salah satu tautan soal.
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
                 {{-- Metode Pembayaran --}}
                 <div class="card border-0 rounded-4 shadow-sm-custom bg-white">
                     <div class="card-body p-4">

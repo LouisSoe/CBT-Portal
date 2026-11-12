@@ -39,6 +39,16 @@ class CreateSubscriptionRequest extends FormRequest
                 'nullable',
                 'date',
             ],
+            'exam_url_id' => [
+                'nullable',
+                'integer',
+                Rule::exists('exam_urls', 'id')->where(function ($query) {
+                    $query->where('user_id', $this->user()?->id);
+                    if ($this->user()?->school_id) {
+                        $query->orWhere('school_id', $this->user()->school_id);
+                    }
+                }),
+            ],
         ];
     }
 
