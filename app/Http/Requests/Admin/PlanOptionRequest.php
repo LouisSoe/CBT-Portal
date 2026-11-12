@@ -17,6 +17,8 @@ class PlanOptionRequest extends FormRequest
             'name' => is_string($this->name) ? trim($this->name) : $this->name,
             'description' => is_string($this->description) ? trim($this->description) : $this->description,
             'is_active' => $this->boolean('is_active'),
+            'billing_type' => $this->filled('billing_type') ? $this->billing_type : 'one_time',
+            'max_students' => ($this->filled('max_students') && (int) $this->max_students > 0) ? (int) $this->max_students : null,
         ]);
     }
 

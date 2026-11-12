@@ -32,6 +32,41 @@
 
                 <div class="row g-3 mb-3">
                     <div class="col-12 col-md-6">
+                        <label for="billing_type" class="form-label text-secondary fw-semibold small">Tipe Penagihan</label>
+                        <select class="form-select rounded-3 @error('billing_type') is-invalid @enderror"
+                                id="billing_type"
+                                name="billing_type">
+                            <option value="one_time" {{ old('billing_type', $plan->billing_type ?? 'one_time') === 'one_time' ? 'selected' : '' }}>
+                                Sekali Bayar / Per Kelas (One-Time)
+                            </option>
+                            <option value="annual_school" {{ old('billing_type', $plan->billing_type) === 'annual_school' ? 'selected' : '' }}>
+                                Lisensi Tahunan Sekolah (Dana BOS)
+                            </option>
+                        </select>
+                        <div class="form-text" style="font-size: .75rem;">Lisensi tahunan berlaku untuk seluruh guru sekolah selama 1 tahun.</div>
+                        @error('billing_type')
+                            <div class="invalid-feedback">{{ $message }}</div>
+                        @enderror
+                    </div>
+
+                    <div class="col-12 col-md-6">
+                        <label for="max_students" class="form-label text-secondary fw-semibold small">Kapasitas Maksimal Siswa</label>
+                        <input type="number"
+                               min="1"
+                               class="form-control rounded-3 @error('max_students') is-invalid @enderror"
+                               id="max_students"
+                               name="max_students"
+                               value="{{ old('max_students', $plan->max_students) }}"
+                               placeholder="Contoh: 40 (Kosongkan jika tanpa batas)">
+                        <div class="form-text" style="font-size: .75rem;">Batas siswa per sesi. Kosongkan jika tanpa batas siswa (unlimited).</div>
+                        @error('max_students')
+                            <div class="invalid-feedback">{{ $message }}</div>
+                        @enderror
+                    </div>
+                </div>
+
+                <div class="row g-3 mb-3">
+                    <div class="col-12 col-md-6">
                         <label for="duration_hours" class="form-label text-secondary fw-semibold small">Durasi Aktif (Jam)</label>
                         <input type="number"
                                min="1"

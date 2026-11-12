@@ -43,6 +43,20 @@
                                 <tr>
                                     <td>
                                         <div class="fw-bold text-dark">{{ $p->name }}</div>
+                                        <div class="d-flex flex-wrap gap-1 my-1">
+                                            @if ($p->isAnnualSchool())
+                                                <span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle" style="font-size: .7rem;">
+                                                    <i class="bi bi-building me-1"></i>Lisensi Tahunan (Dana BOS)
+                                                </span>
+                                            @else
+                                                <span class="badge bg-primary-subtle text-primary" style="font-size: .7rem;">
+                                                    <i class="bi bi-ticket-perforated me-1"></i>One-Time (Per Kelas)
+                                                </span>
+                                            @endif
+                                            <span class="badge bg-light text-secondary border" style="font-size: .7rem;">
+                                                <i class="bi bi-people me-1"></i>{{ $p->quotaLabel() }}
+                                            </span>
+                                        </div>
                                         <div class="text-muted small">{{ $p->description ?? 'Tidak ada deskripsi.' }}</div>
                                     </td>
 
