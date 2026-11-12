@@ -90,6 +90,8 @@ Route::middleware('auth')->group(function () {
     Route::post('/token/{subscription}/jadwalkan', [SubscriptionController::class, 'updateSchedule'])->name('subscriptions.update-schedule');
     Route::post('/token/{subscription}/darurat-perpanjang', [SubscriptionController::class, 'extendEmergency'])->name('subscriptions.extend-emergency');
     Route::post('/token/{subscription}/addons', [SubscriptionController::class, 'purchaseAddon'])->name('subscriptions.purchase-addon');
+    Route::get('/topup/{orderId}', [SubscriptionController::class, 'showAddon'])->name('subscriptions.addons.show');
+    Route::post('/topup/{orderId}/cek', [SubscriptionController::class, 'checkAddonStatus'])->name('subscriptions.addons.check-status');
     Route::get('/pesanan/{orderId}', [SubscriptionController::class, 'show'])->name('subscriptions.show');
     Route::post('/pesanan/{orderId}/cek', [SubscriptionController::class, 'checkStatus'])->name('subscriptions.check-status');
 

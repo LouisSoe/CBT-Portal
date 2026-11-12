@@ -17,6 +17,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
     'amount',
     'status',
     'payment_method',
+    'va_number',
     'paid_at',
     'notes',
 ])]
@@ -59,6 +60,7 @@ class SubscriptionAddon extends Model
             'extra_duration' => "Tambah Durasi (+{$this->extra_minutes} Menit)",
             'extra_students' => "Tambah Kuota (+{$this->extra_students} Siswa)",
             'upgrade_unlimited' => 'Upgrade ke Kuota Tanpa Batas (Unlimited)',
+            'combo' => 'Top-up Durasi (+'.$this->extra_minutes.' Menit) & Kuota ('.($this->extra_students === 0 ? 'Unlimited' : '+'.$this->extra_students.' Siswa').')',
             default => 'Addon Token',
         };
     }

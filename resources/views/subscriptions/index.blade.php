@@ -155,9 +155,9 @@
                                     <i class="bi bi-check-circle-fill text-secondary me-1"></i> Darurat 5m Terpakai
                                 </button>
                             @endif
-                            <button type="button" class="btn btn-outline-success rounded-3 px-3"
-                                    onclick="openAddonModal(@js($item->id), @js($item->token), @js($item->maxStudents() ?? 'Unlimited'), @js($item->quotaLabel()))">
-                                <i class="bi bi-plus-circle me-1"></i> Tambah Siswa / Waktu
+                            <button type="button" class="btn btn-outline-success rounded-3 px-3 fw-semibold text-nowrap d-inline-flex align-items-center gap-1"
+                                    onclick="openAddonModal(@js($item->id), @js($item->token), @js($item->maxStudents() ?? 'Unlimited'), @js($item->quotaLabel()), @js($item->isUnlimitedStudents()))">
+                                <i class="bi bi-plus-circle"></i> Tambah Siswa / Waktu
                             </button>
                             @if (! $item->scheduled_start_at)
                                 <form method="POST" action="{{ route('subscriptions.update-schedule', $item) }}" class="d-inline"
@@ -243,9 +243,9 @@
                                                 </button>
                                             </form>
                                         @endif
-                                        <button type="button" class="btn btn-outline-success btn-sm rounded-3 px-2"
+                                        <button type="button" class="btn btn-outline-success btn-sm rounded-3 px-2 fw-semibold text-nowrap d-inline-flex align-items-center gap-1"
                                                 title="Tambah Kuota / Waktu"
-                                                onclick="openAddonModal(@js($item->id), @js($item->token), @js($item->maxStudents() ?? 'Unlimited'), @js($item->quotaLabel()))">
+                                                onclick="openAddonModal(@js($item->id), @js($item->token), @js($item->maxStudents() ?? 'Unlimited'), @js($item->quotaLabel()), @js($item->isUnlimitedStudents()))">
                                             <i class="bi bi-plus-circle"></i> Top-up
                                         </button>
                                         @if ($item->isTokenUsable())
@@ -291,7 +291,7 @@
                 </div>
             @else
                 <div class="table-responsive">
-                    <table class="table align-middle mb-0" style="min-width: 820px;">
+                    <table class="table align-middle mb-0" style="min-width: 980px;">
                         <thead>
                             <tr class="text-secondary small">
                                 <th class="fw-semibold border-0" style="min-width: 150px;">NO. PESANAN</th>
@@ -300,7 +300,7 @@
                                 <th class="fw-semibold border-0" style="min-width: 180px;">LINK SOAL TERIKAT</th>
                                 <th class="fw-semibold border-0 text-center" style="min-width: 80px;">SESI</th>
                                 <th class="fw-semibold border-0 text-center" style="min-width: 90px;">STATUS</th>
-                                <th class="fw-semibold border-0 text-end" style="min-width: 130px;">AKSI</th>
+                                <th class="fw-semibold border-0 text-end" style="min-width: 220px;">AKSI</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -388,34 +388,34 @@
                                     </td>
 
                                     <td class="text-end">
-                                        <div class="d-inline-flex gap-1">
+                                        <div class="d-inline-flex align-items-center justify-content-end gap-1.5 flex-nowrap">
                                             @if ($subscription->canExtendEmergency())
-                                                <form method="POST" action="{{ route('subscriptions.extend-emergency', $subscription) }}" class="d-inline"
+                                                <form method="POST" action="{{ route('subscriptions.extend-emergency', $subscription) }}" class="d-inline m-0 p-0"
                                                       onsubmit="return confirm('Perpanjang waktu token darurat +5 menit gratis?')">
                                                     @csrf
-                                                    <button type="submit" class="btn btn-sm btn-warning rounded-3 px-2 text-dark fw-semibold" title="Perpanjang Darurat +5 Menit">
-                                                        <i class="bi bi-stopwatch"></i> +5m
+                                                    <button type="submit" class="btn btn-sm btn-warning rounded-3 text-dark fw-semibold text-nowrap d-inline-flex align-items-center gap-1 shadow-xs px-2.5 py-1" title="Perpanjang Darurat +5 Menit Gratis (Tersedia dalam 30 menit setelah expired)">
+                                                        <i class="bi bi-stopwatch-fill"></i> +5m
                                                     </button>
                                                 </form>
                                             @endif
-                                            @if ($subscription->isTokenUsable() || $subscription->canExtendEmergency())
+                                            @if ($subscription->token && ($subscription->isTokenUsable() || $subscription->isPaid() || $subscription->token_expired_at?->diffInHours(now(), false) <= 48))
                                                 <button type="button"
-                                                        class="btn btn-sm btn-outline-success rounded-3 px-2"
+                                                        class="btn btn-sm btn-outline-success rounded-3 fw-semibold text-nowrap d-inline-flex align-items-center gap-1 px-2.5 py-1"
                                                         title="Tambah Kuota Siswa / Waktu"
-                                                        onclick="openAddonModal(@js($subscription->id), @js($subscription->token), @js($subscription->maxStudents() ?? 'Unlimited'), @js($subscription->quotaLabel()))">
+                                                        onclick="openAddonModal(@js($subscription->id), @js($subscription->token), @js($subscription->maxStudents() ?? 'Unlimited'), @js($subscription->quotaLabel()), @js($subscription->isUnlimitedStudents()))">
                                                     <i class="bi bi-plus-circle"></i> Top-up
                                                 </button>
                                             @endif
                                             @if ($subscription->isTokenUsable())
                                                 <button type="button"
-                                                        class="btn btn-sm btn-outline-primary rounded-3 px-2"
-                                                        title="Pasangkan Ujian"
+                                                        class="btn btn-sm btn-outline-primary rounded-3 text-nowrap d-inline-flex align-items-center justify-content-center px-2 py-1"
+                                                        title="Hubungkan Soal Ujian"
                                                         onclick="openAssignExamModal(@js($subscription->id), @js($subscription->exam_url_id), @js($subscription->token))">
-                                                    <i class="bi bi-link"></i>
+                                                    <i class="bi bi-link-45deg"></i>
                                                 </button>
                                             @endif
                                             <a href="{{ route('subscriptions.show', $subscription->order_id) }}"
-                                               class="btn btn-sm btn-outline-secondary rounded-3 px-3">
+                                               class="btn btn-sm btn-outline-secondary rounded-3 text-nowrap d-inline-flex align-items-center px-2.5 py-1">
                                                 Detail
                                             </a>
                                         </div>
@@ -527,8 +527,9 @@
     </div>
 
     {{-- Modal Tambah Kuota & Durasi (Addon) --}}
+    {{-- Modal Tambah Kuota & Durasi (Addon) --}}
     <div class="modal fade" id="addonModal" tabindex="-1" aria-labelledby="addonModalLabel" aria-hidden="true">
-        <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-dialog modal-dialog-centered modal-lg">
             <div class="modal-content rounded-4 border-0 shadow">
                 <form id="addonForm" method="POST" action="">
                     @csrf
@@ -541,7 +542,7 @@
                     </div>
 
                     <div class="modal-body p-4">
-                        <div class="p-3 rounded-3 bg-light border mb-3">
+                        <div class="p-3 rounded-3 bg-light border mb-4">
                             <div class="d-flex justify-content-between align-items-center">
                                 <div>
                                     <span class="text-secondary small d-block">TOKEN AKTIF</span>
@@ -554,53 +555,54 @@
                             </div>
                         </div>
 
-                        {{-- Nav pills pilihan kategori addon --}}
-                        <ul class="nav nav-pills nav-fill mb-3 p-1 bg-light rounded-3" role="tablist">
-                            <li class="nav-item" role="presentation">
-                                <button class="nav-link active rounded-2 py-2 fw-semibold" id="tab-duration" data-bs-toggle="pill" data-bs-target="#panel-duration" type="button" role="tab" onclick="selectAddonType('extra_duration')">
-                                    <i class="bi bi-clock-history me-1"></i> Tambah Durasi
-                                </button>
-                            </li>
-                            <li class="nav-item" role="presentation">
-                                <button class="nav-link rounded-2 py-2 fw-semibold" id="tab-quota" data-bs-toggle="pill" data-bs-target="#panel-quota" type="button" role="tab" onclick="selectAddonType('extra_students')">
-                                    <i class="bi bi-people me-1"></i> Tambah Kuota Siswa
-                                </button>
-                            </li>
-                        </ul>
-
-                        <input type="hidden" name="type" id="addonTypeInput" value="extra_duration">
-
-                        <div class="tab-content">
-                            {{-- Panel Tambah Durasi --}}
-                            <div class="tab-pane fade show active" id="panel-duration" role="tabpanel">
-                                <label class="form-label small fw-semibold text-secondary mb-2">Pilih Tambahan Waktu Ujian:</label>
+                        <div class="row g-4">
+                            {{-- Kolom 1: Tambah Durasi Ujian --}}
+                            <div class="col-12 col-md-6">
+                                <div class="d-flex align-items-center justify-content-between mb-2">
+                                    <label class="form-label small fw-bold text-dark mb-0">
+                                        <i class="bi bi-clock-history text-primary me-1"></i> 1. Tambah Durasi Ujian
+                                    </label>
+                                    <span class="badge bg-light text-secondary border small">Opsional</span>
+                                </div>
                                 <div class="d-flex flex-column gap-2">
-                                    <label class="p-3 rounded-3 border d-flex justify-content-between align-items-center cursor-pointer hover-bg-light" style="cursor: pointer;">
+                                    <label class="p-2.5 px-3 rounded-3 border d-flex justify-content-between align-items-center cursor-pointer hover-bg-light mb-0" style="cursor: pointer;">
                                         <div class="d-flex align-items-center gap-2">
-                                            <input type="radio" name="option_value" value="30" class="form-check-input mt-0" checked>
+                                            <input type="radio" name="duration_option" value="0" class="form-check-input mt-0" checked onchange="updateAddonCalculation()">
                                             <div>
-                                                <strong class="text-dark d-block">+30 Menit</strong>
-                                                <span class="text-secondary small">Cocok untuk tambahan waktu darurat di kelas</span>
+                                                <span class="text-dark small fw-semibold d-block">Tidak tambah durasi</span>
+                                            </div>
+                                        </div>
+                                        <span class="text-muted small">Rp 0</span>
+                                    </label>
+
+                                    <label class="p-2.5 px-3 rounded-3 border d-flex justify-content-between align-items-center cursor-pointer hover-bg-light mb-0" style="cursor: pointer;">
+                                        <div class="d-flex align-items-center gap-2">
+                                            <input type="radio" name="duration_option" value="30" class="form-check-input mt-0" onchange="updateAddonCalculation()">
+                                            <div>
+                                                <strong class="text-dark small d-block">+30 Menit</strong>
+                                                <span class="text-secondary" style="font-size: .75rem;">Tambahan darurat di kelas</span>
                                             </div>
                                         </div>
                                         <span class="badge bg-primary-subtle text-primary fw-semibold px-2 py-1">Rp 3.000</span>
                                     </label>
-                                    <label class="p-3 rounded-3 border d-flex justify-content-between align-items-center cursor-pointer hover-bg-light" style="cursor: pointer;">
+
+                                    <label class="p-2.5 px-3 rounded-3 border d-flex justify-content-between align-items-center cursor-pointer hover-bg-light mb-0" style="cursor: pointer;">
                                         <div class="d-flex align-items-center gap-2">
-                                            <input type="radio" name="option_value" value="60" class="form-check-input mt-0">
+                                            <input type="radio" name="duration_option" value="60" class="form-check-input mt-0" onchange="updateAddonCalculation()">
                                             <div>
-                                                <strong class="text-dark d-block">+1 Jam (60 Menit)</strong>
-                                                <span class="text-secondary small">Cukup untuk 1 sesi ujian tambahan</span>
+                                                <strong class="text-dark small d-block">+1 Jam (60 Menit)</strong>
+                                                <span class="text-secondary" style="font-size: .75rem;">Cukup untuk 1 sesi tambahan</span>
                                             </div>
                                         </div>
                                         <span class="badge bg-primary-subtle text-primary fw-semibold px-2 py-1">Rp 5.000</span>
                                     </label>
-                                    <label class="p-3 rounded-3 border d-flex justify-content-between align-items-center cursor-pointer hover-bg-light" style="cursor: pointer;">
+
+                                    <label class="p-2.5 px-3 rounded-3 border d-flex justify-content-between align-items-center cursor-pointer hover-bg-light mb-0" style="cursor: pointer;">
                                         <div class="d-flex align-items-center gap-2">
-                                            <input type="radio" name="option_value" value="120" class="form-check-input mt-0">
+                                            <input type="radio" name="duration_option" value="120" class="form-check-input mt-0" onchange="updateAddonCalculation()">
                                             <div>
-                                                <strong class="text-dark d-block">+2 Jam (120 Menit)</strong>
-                                                <span class="text-secondary small">Perpanjangan hingga akhir hari sekolah</span>
+                                                <strong class="text-dark small d-block">+2 Jam (120 Menit)</strong>
+                                                <span class="text-secondary" style="font-size: .75rem;">Perpanjangan hingga sore</span>
                                             </div>
                                         </div>
                                         <span class="badge bg-primary-subtle text-primary fw-semibold px-2 py-1">Rp 8.000</span>
@@ -608,36 +610,69 @@
                                 </div>
                             </div>
 
-                            {{-- Panel Tambah Kuota Siswa --}}
-                            <div class="tab-pane fade" id="panel-quota" role="tabpanel">
-                                <label class="form-label small fw-semibold text-secondary mb-2">Pilih Kapasitas Tambahan Siswa:</label>
-                                <div class="d-flex flex-column gap-2">
-                                    <label class="p-3 rounded-3 border d-flex justify-content-between align-items-center cursor-pointer hover-bg-light" style="cursor: pointer;">
+                            {{-- Kolom 2: Tambah Kuota Siswa --}}
+                            <div class="col-12 col-md-6">
+                                <div class="d-flex align-items-center justify-content-between mb-2">
+                                    <label class="form-label small fw-bold text-dark mb-0">
+                                        <i class="bi bi-people text-success me-1"></i> 2. Tambah Kuota Siswa
+                                    </label>
+                                    <span class="badge bg-light text-secondary border small">Opsional</span>
+                                </div>
+
+                                <div id="addonModalUnlimitedNotice" class="alert alert-info py-2 px-3 small rounded-3 d-none mb-2">
+                                    <i class="bi bi-check-circle-fill me-1"></i> Token ini sudah <strong>Siswa Tak Terbatas (Unlimited)</strong>.
+                                </div>
+
+                                <div class="d-flex flex-column gap-2" id="addonQuotaOptionsContainer">
+                                    <label class="p-2.5 px-3 rounded-3 border d-flex justify-content-between align-items-center cursor-pointer hover-bg-light mb-0" style="cursor: pointer;">
                                         <div class="d-flex align-items-center gap-2">
-                                            <input type="radio" name="option_value" value="10" class="form-check-input mt-0" disabled>
+                                            <input type="radio" name="quota_option" value="none" class="form-check-input mt-0" checked onchange="updateAddonCalculation()">
                                             <div>
-                                                <strong class="text-dark d-block">+10 Siswa</strong>
-                                                <span class="text-secondary small">Untuk siswa susulan atau kelas tambahan kecil</span>
+                                                <span class="text-dark small fw-semibold d-block">Tidak tambah kuota</span>
+                                            </div>
+                                        </div>
+                                        <span class="text-muted small">Rp 0</span>
+                                    </label>
+
+                                    <label class="p-2.5 px-3 rounded-3 border d-flex justify-content-between align-items-center cursor-pointer hover-bg-light mb-0" style="cursor: pointer;">
+                                        <div class="d-flex align-items-center gap-2">
+                                            <input type="radio" name="quota_option" value="10" class="form-check-input mt-0" onchange="updateAddonCalculation()">
+                                            <div>
+                                                <strong class="text-dark small d-block">+10 Siswa</strong>
+                                                <span class="text-secondary" style="font-size: .75rem;">Untuk susulan / kelas kecil</span>
                                             </div>
                                         </div>
                                         <span class="badge bg-success-subtle text-success fw-semibold px-2 py-1">Rp 5.000</span>
                                     </label>
-                                    <label class="p-3 rounded-3 border d-flex justify-content-between align-items-center cursor-pointer hover-bg-light" style="cursor: pointer;">
+
+                                    <label class="p-2.5 px-3 rounded-3 border d-flex justify-content-between align-items-center cursor-pointer hover-bg-light mb-0" style="cursor: pointer;">
                                         <div class="d-flex align-items-center gap-2">
-                                            <input type="radio" name="option_value" value="25" class="form-check-input mt-0" disabled>
+                                            <input type="radio" name="quota_option" value="25" class="form-check-input mt-0" onchange="updateAddonCalculation()">
                                             <div>
-                                                <strong class="text-dark d-block">+25 Siswa</strong>
-                                                <span class="text-secondary small">Muat hingga 1 rombel tambahan</span>
+                                                <strong class="text-dark small d-block">+25 Siswa</strong>
+                                                <span class="text-secondary" style="font-size: .75rem;">Muat 1 rombel tambahan</span>
                                             </div>
                                         </div>
                                         <span class="badge bg-success-subtle text-success fw-semibold px-2 py-1">Rp 10.000</span>
                                     </label>
-                                    <label class="p-3 rounded-3 border d-flex justify-content-between align-items-center cursor-pointer hover-bg-light" style="cursor: pointer;">
+
+                                    <label class="p-2.5 px-3 rounded-3 border d-flex justify-content-between align-items-center cursor-pointer hover-bg-light mb-0" style="cursor: pointer;">
                                         <div class="d-flex align-items-center gap-2">
-                                            <input type="radio" name="option_value" value="0" class="form-check-input mt-0" disabled>
+                                            <input type="radio" name="quota_option" value="50" class="form-check-input mt-0" onchange="updateAddonCalculation()">
                                             <div>
-                                                <strong class="text-dark d-block">Upgrade ke Tanpa Batas (Unlimited)</strong>
-                                                <span class="text-secondary small">Bebas seluruh siswa masuk tanpa batas kuota</span>
+                                                <strong class="text-dark small d-block">+50 Siswa</strong>
+                                                <span class="text-secondary" style="font-size: .75rem;">Kapasitas gabungan kelas</span>
+                                            </div>
+                                        </div>
+                                        <span class="badge bg-success-subtle text-success fw-semibold px-2 py-1">Rp 18.000</span>
+                                    </label>
+
+                                    <label class="p-2.5 px-3 rounded-3 border d-flex justify-content-between align-items-center cursor-pointer hover-bg-light mb-0" style="cursor: pointer;">
+                                        <div class="d-flex align-items-center gap-2">
+                                            <input type="radio" name="quota_option" value="unlimited" class="form-check-input mt-0" onchange="updateAddonCalculation()">
+                                            <div>
+                                                <strong class="text-dark small d-block">Upgrade Unlimited</strong>
+                                                <span class="text-secondary" style="font-size: .75rem;">Bebas tanpa batas kuota</span>
                                             </div>
                                         </div>
                                         <span class="badge bg-warning-subtle text-warning-emphasis fw-semibold px-2 py-1">Rp 20.000</span>
@@ -646,15 +681,71 @@
                             </div>
                         </div>
 
+                        {{-- Metode Pembayaran Midtrans --}}
+                        <div class="mt-4 pt-2 border-top">
+                            <label class="form-label small fw-bold text-dark mb-2">
+                                <i class="bi bi-credit-card-2-front text-primary me-1"></i> 3. Pilih Metode Pembayaran (Midtrans)
+                            </label>
+                            <div class="row g-2">
+                                <div class="col-12 col-sm-4">
+                                    <label class="p-2.5 rounded-3 border d-flex align-items-center gap-2 cursor-pointer w-100 mb-0 hover-bg-light" style="cursor: pointer;">
+                                        <input type="radio" name="payment_method" value="bca_va" class="form-check-input mt-0" checked>
+                                        <span class="small fw-semibold text-dark">BCA VA</span>
+                                    </label>
+                                </div>
+                                <div class="col-12 col-sm-4">
+                                    <label class="p-2.5 rounded-3 border d-flex align-items-center gap-2 cursor-pointer w-100 mb-0 hover-bg-light" style="cursor: pointer;">
+                                        <input type="radio" name="payment_method" value="bri_va" class="form-check-input mt-0">
+                                        <span class="small fw-semibold text-dark">BRI VA</span>
+                                    </label>
+                                </div>
+                                <div class="col-12 col-sm-4">
+                                    <label class="p-2.5 rounded-3 border d-flex align-items-center gap-2 cursor-pointer w-100 mb-0 hover-bg-light" style="cursor: pointer;">
+                                        <input type="radio" name="payment_method" value="mandiri_va" class="form-check-input mt-0">
+                                        <span class="small fw-semibold text-dark">Mandiri Bill</span>
+                                    </label>
+                                </div>
+                            </div>
+                        </div>
+
+                        {{-- Ringkasan Pilihan & Total --}}
+                        <div class="mt-4 p-3 rounded-3 border bg-light">
+                            <div class="fw-bold text-dark small mb-2 d-flex align-items-center gap-1">
+                                <i class="bi bi-receipt"></i> Ringkasan Top-Up yang Dipilih:
+                            </div>
+
+                            <div id="addonSummaryEmpty" class="text-secondary small py-2">
+                                <i class="bi bi-info-circle me-1"></i> Silakan pilih salah satu atau kedua opsi di atas (durasi atau kuota siswa) untuk melanjutkan pembayaran.
+                            </div>
+
+                            <div id="addonSummaryList" class="d-none">
+                                <div id="addonSummaryDurationRow" class="d-none justify-content-between small py-1 text-secondary">
+                                    <span><i class="bi bi-clock-history text-primary me-1"></i> <span id="addonSummaryDurationLabel">-</span></span>
+                                    <span class="fw-semibold text-dark" id="addonSummaryDurationPrice">Rp 0</span>
+                                </div>
+                                <div id="addonSummaryQuotaRow" class="d-none justify-content-between small py-1 text-secondary">
+                                    <span><i class="bi bi-people text-success me-1"></i> <span id="addonSummaryQuotaLabel">-</span></span>
+                                    <span class="fw-semibold text-dark" id="addonSummaryQuotaPrice">Rp 0</span>
+                                </div>
+                                <hr class="my-2">
+                                <div class="d-flex justify-content-between align-items-center">
+                                    <span class="fw-bold text-dark small">Total Pembayaran:</span>
+                                    <span class="fw-bold text-primary fs-5" id="addonSummaryTotal">Rp 0</span>
+                                </div>
+                            </div>
+                        </div>
+
                         <div class="alert alert-info border-0 rounded-3 mt-3 mb-0 d-flex gap-2 align-items-center small">
                             <i class="bi bi-shield-check fs-5 text-primary flex-shrink-0"></i>
-                            <div>Perubahan langsung aktif dan siswa yang sedang mengerjakan ujian tidak akan terputus.</div>
+                            <div>Setelah konfirmasi, Anda akan diarahkan ke halaman pembayaran Virtual Account Midtrans. Tambahan durasi/kuota aktif otomatis setelah pembayaran lunas.</div>
                         </div>
                     </div>
 
                     <div class="modal-footer border-0 pt-0">
                         <button type="button" class="btn btn-light border rounded-3 px-4" data-bs-dismiss="modal">Batal</button>
-                        <button type="submit" class="btn btn-primary rounded-3 px-4 fw-semibold">Konfirmasi & Aktifkan</button>
+                        <button type="submit" id="addonSubmitBtn" class="btn btn-primary rounded-3 px-4 fw-semibold" disabled>
+                            Lanjut ke Pembayaran Midtrans <i class="bi bi-arrow-right ms-1"></i>
+                        </button>
                     </div>
                 </form>
             </div>
@@ -706,38 +797,107 @@
         new bootstrap.Modal(document.getElementById('scheduleModal')).show();
     }
 
-    function openAddonModal(subscriptionId, tokenStr, currentQuota, quotaLabel) {
+    function formatRupiah(num) {
+        return 'Rp ' + Number(num).toLocaleString('id-ID');
+    }
+
+    function openAddonModal(subscriptionId, tokenStr, currentQuota, quotaLabel, isUnlimited) {
         const form = document.getElementById('addonForm');
         form.action = `/token/${subscriptionId}/addons`;
         document.getElementById('addonModalTokenDisplay').innerText = tokenStr || '-';
         document.getElementById('addonModalQuotaDisplay').innerText = quotaLabel || (currentQuota ? currentQuota + ' Siswa' : 'Unlimited');
-        selectAddonType('extra_duration');
+
+        // Reset radio buttons
+        const durNone = document.querySelector('input[name="duration_option"][value="0"]');
+        if (durNone) durNone.checked = true;
+
+        const quoNone = document.querySelector('input[name="quota_option"][value="none"]');
+        if (quoNone) quoNone.checked = true;
+
+        const bcaVa = document.querySelector('input[name="payment_method"][value="bca_va"]');
+        if (bcaVa) bcaVa.checked = true;
+
+        const unlimitedNotice = document.getElementById('addonModalUnlimitedNotice');
+        const quotaRadios = document.querySelectorAll('input[name="quota_option"]');
+
+        if (isUnlimited) {
+            if (unlimitedNotice) unlimitedNotice.classList.remove('d-none');
+            quotaRadios.forEach(r => {
+                if (r.value !== 'none') r.disabled = true;
+            });
+        } else {
+            if (unlimitedNotice) unlimitedNotice.classList.add('d-none');
+            quotaRadios.forEach(r => r.disabled = false);
+        }
+
+        updateAddonCalculation();
         new bootstrap.Modal(document.getElementById('addonModal')).show();
     }
 
-    function selectAddonType(type) {
-        document.getElementById('addonTypeInput').value = type;
-        const durationInputs = document.querySelectorAll('#panel-duration input[type="radio"]');
-        const quotaInputs = document.querySelectorAll('#panel-quota input[type="radio"]');
+    function updateAddonCalculation() {
+        const durVal = document.querySelector('input[name="duration_option"]:checked')?.value || '0';
+        const quoVal = document.querySelector('input[name="quota_option"]:checked')?.value || 'none';
 
-        if (type === 'extra_duration') {
-            durationInputs.forEach((el, idx) => {
-                el.disabled = false;
-                if (idx === 0) el.checked = true;
-            });
-            quotaInputs.forEach(el => {
-                el.disabled = true;
-                el.checked = false;
-            });
+        const durMap = {
+            '0': { label: '', price: 0 },
+            '30': { label: 'Tambahan Durasi (+30 Menit)', price: 3000 },
+            '60': { label: 'Tambahan Durasi (+1 Jam / 60 Menit)', price: 5000 },
+            '120': { label: 'Tambahan Durasi (+2 Jam / 120 Menit)', price: 8000 }
+        };
+
+        const quoMap = {
+            'none': { label: '', price: 0 },
+            '10': { label: 'Tambahan Kuota (+10 Siswa)', price: 5000 },
+            '25': { label: 'Tambahan Kuota (+25 Siswa)', price: 10000 },
+            '50': { label: 'Tambahan Kuota (+50 Siswa)', price: 18000 },
+            'unlimited': { label: 'Upgrade ke Kuota Tanpa Batas (Unlimited)', price: 20000 }
+        };
+
+        const dur = durMap[durVal] || { label: '', price: 0 };
+        const quo = quoMap[quoVal] || { label: '', price: 0 };
+        const total = dur.price + quo.price;
+
+        const emptyEl = document.getElementById('addonSummaryEmpty');
+        const listEl = document.getElementById('addonSummaryList');
+        const durRow = document.getElementById('addonSummaryDurationRow');
+        const quoRow = document.getElementById('addonSummaryQuotaRow');
+        const durLabel = document.getElementById('addonSummaryDurationLabel');
+        const durPrice = document.getElementById('addonSummaryDurationPrice');
+        const quoLabel = document.getElementById('addonSummaryQuotaLabel');
+        const quoPrice = document.getElementById('addonSummaryQuotaPrice');
+        const totalEl = document.getElementById('addonSummaryTotal');
+        const submitBtn = document.getElementById('addonSubmitBtn');
+
+        if (total <= 0) {
+            emptyEl.classList.remove('d-none');
+            listEl.classList.add('d-none');
+            submitBtn.disabled = true;
         } else {
-            quotaInputs.forEach((el, idx) => {
-                el.disabled = false;
-                if (idx === 0) el.checked = true;
-            });
-            durationInputs.forEach(el => {
-                el.disabled = true;
-                el.checked = false;
-            });
+            emptyEl.classList.add('d-none');
+            listEl.classList.remove('d-none');
+            submitBtn.disabled = false;
+
+            if (dur.price > 0) {
+                durRow.classList.remove('d-none');
+                durRow.classList.add('d-flex');
+                durLabel.textContent = dur.label;
+                durPrice.textContent = formatRupiah(dur.price);
+            } else {
+                durRow.classList.add('d-none');
+                durRow.classList.remove('d-flex');
+            }
+
+            if (quo.price > 0) {
+                quoRow.classList.remove('d-none');
+                quoRow.classList.add('d-flex');
+                quoLabel.textContent = quo.label;
+                quoPrice.textContent = formatRupiah(quo.price);
+            } else {
+                quoRow.classList.add('d-none');
+                quoRow.classList.remove('d-flex');
+            }
+
+            totalEl.textContent = formatRupiah(total);
         }
     }
 </script>

@@ -122,24 +122,23 @@ class Subscription extends Model
      * Apakah token ini berhak mendapatkan perpanjangan darurat gratis (+5 menit).
      * Syarat:
      * - Memiliki token ujian.
-     * - Status 'paid' ATAU status 'expired' yang baru saja kedaluwarsa (dalam 2 jam terakhir).
      * - Belum pernah memakai jatah darurat (emergency_extensions_used < 1).
+     * - Hanya muncul dan bisa digunakan ketika 30 menit pertama setelah token expired
+     *   (waktu token_expired_at sudah lewat, dan belum lewat dari 30 menit sejak expired).
      */
     public function canExtendEmergency(): bool
     {
-        if (empty($this->token) || $this->emergency_extensions_used >= 1) {
+        if (empty($this->token) || $this->emergency_extensions_used >= 1 || ! $this->token_expired_at) {
             return false;
         }
 
-        if ($this->isPaid()) {
-            return true;
+        // Token harus sudah expired (waktu token_expired_at sudah lewat)
+        if (! $this->token_expired_at->isPast()) {
+            return false;
         }
 
-        if ($this->status === 'expired' && $this->token_expired_at && $this->token_expired_at->diffInMinutes(now(), false) <= 120) {
-            return true;
-        }
-
-        return false;
+        // Hanya berlaku dalam 30 menit pertama setelah token expired
+        return now()->lte($this->token_expired_at->copy()->addMinutes(30));
     }
 
     /**

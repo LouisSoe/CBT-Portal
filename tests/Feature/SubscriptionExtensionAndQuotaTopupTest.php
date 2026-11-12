@@ -5,7 +5,9 @@ namespace Tests\Feature;
 use App\Models\ExamUrl;
 use App\Models\School;
 use App\Models\Subscription;
+use App\Models\SubscriptionAddon;
 use App\Models\User;
+use App\Services\MidtransService;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Tests\TestCase;
 
@@ -13,16 +15,40 @@ class SubscriptionExtensionAndQuotaTopupTest extends TestCase
 {
     use DatabaseTransactions;
 
-    public function test_guru_dapat_menggunakan_perpanjangan_waktu_darurat_5_menit_gratis_maksimal_satu_kali(): void
+    public function test_guru_tidak_bisa_menggunakan_perpanjangan_darurat_jika_token_belum_expired(): void
     {
         $teacher = User::factory()->create();
-        $initialExpiry = now()->addMinutes(10);
+        $subscription = Subscription::factory()->paid()->create([
+            'user_id' => $teacher->id,
+            'token_expired_at' => now()->addMinutes(15),
+            'emergency_extensions_used' => 0,
+        ]);
+
+        $this->assertFalse($subscription->canExtendEmergency());
+
+        $response = $this->actingAs($teacher)
+            ->post("/token/{$subscription->id}/darurat-perpanjang");
+
+        $response->assertRedirect();
+        $response->assertSessionHas('error');
+
+        $subscription->refresh();
+        $this->assertEquals(0, $subscription->emergency_extensions_used);
+    }
+
+    public function test_guru_dapat_menggunakan_perpanjangan_waktu_darurat_5_menit_gratis_ketika_30_menit_pertama_setelah_expired(): void
+    {
+        $teacher = User::factory()->create();
+        $expiredAt = now()->subMinutes(10);
 
         $subscription = Subscription::factory()->paid()->create([
             'user_id' => $teacher->id,
-            'token_expired_at' => $initialExpiry,
+            'status' => 'expired',
+            'token_expired_at' => $expiredAt,
             'emergency_extensions_used' => 0,
         ]);
+
+        $this->assertTrue($subscription->canExtendEmergency());
 
         $response = $this->actingAs($teacher)
             ->post("/token/{$subscription->id}/darurat-perpanjang");
@@ -33,8 +59,9 @@ class SubscriptionExtensionAndQuotaTopupTest extends TestCase
         $subscription->refresh();
         $this->assertEquals(1, $subscription->emergency_extensions_used);
         $this->assertEquals(5, $subscription->extra_duration_minutes);
-        // Expiry must be 10 + 5 = 15 minutes from start
-        $this->assertEquals($initialExpiry->copy()->addMinutes(5)->toDateTimeString(), $subscription->token_expired_at->toDateTimeString());
+        $this->assertEquals('paid', $subscription->status);
+        $this->assertTrue($subscription->token_expired_at->isFuture());
+
         $this->assertDatabaseHas('subscription_addons', [
             'subscription_id' => $subscription->id,
             'type' => 'emergency_extension',
@@ -44,16 +71,43 @@ class SubscriptionExtensionAndQuotaTopupTest extends TestCase
         ]);
     }
 
-    public function test_perpanjangan_darurat_menolak_token_yang_sudah_memakai_jatah_gratis(): void
+    public function test_perpanjangan_darurat_ditolak_jika_sudah_melewati_30_menit_setelah_expired(): void
     {
         $teacher = User::factory()->create();
-        $initialExpiry = now()->addMinutes(10);
+        $expiredAt = now()->subMinutes(35);
 
         $subscription = Subscription::factory()->paid()->create([
             'user_id' => $teacher->id,
-            'token_expired_at' => $initialExpiry,
+            'status' => 'expired',
+            'token_expired_at' => $expiredAt,
+            'emergency_extensions_used' => 0,
+        ]);
+
+        $this->assertFalse($subscription->canExtendEmergency());
+
+        $response = $this->actingAs($teacher)
+            ->post("/token/{$subscription->id}/darurat-perpanjang");
+
+        $response->assertRedirect();
+        $response->assertSessionHas('error');
+
+        $subscription->refresh();
+        $this->assertEquals(0, $subscription->emergency_extensions_used);
+    }
+
+    public function test_perpanjangan_darurat_menolak_token_yang_sudah_memakai_jatah_gratis(): void
+    {
+        $teacher = User::factory()->create();
+        $expiredAt = now()->subMinutes(10);
+
+        $subscription = Subscription::factory()->paid()->create([
+            'user_id' => $teacher->id,
+            'status' => 'expired',
+            'token_expired_at' => $expiredAt,
             'emergency_extensions_used' => 1,
         ]);
+
+        $this->assertFalse($subscription->canExtendEmergency());
 
         $response = $this->actingAs($teacher)
             ->post("/token/{$subscription->id}/darurat-perpanjang");
@@ -63,7 +117,6 @@ class SubscriptionExtensionAndQuotaTopupTest extends TestCase
 
         $subscription->refresh();
         $this->assertEquals(1, $subscription->emergency_extensions_used);
-        $this->assertEquals($initialExpiry->toDateTimeString(), $subscription->token_expired_at->toDateTimeString());
     }
 
     public function test_perpanjangan_darurat_mengaktifkan_kembali_token_yang_baru_saja_expired(): void
@@ -106,53 +159,88 @@ class SubscriptionExtensionAndQuotaTopupTest extends TestCase
         $resAfter->assertJsonPath('data.exam_url', $exam->final_url);
     }
 
-    public function test_topup_kuota_siswa_dan_durasi_tambahan_menambah_kapasitas_dan_waktu(): void
+    public function test_topup_addon_melalui_midtrans_membuat_pesanan_pending_dan_tidak_mengubah_data_sebelum_lunas(): void
     {
         $teacher = User::factory()->create();
-        $exam = ExamUrl::factory()->create(['user_id' => $teacher->id]);
+        $initialMaxStudents = 30;
+        $initialExpiry = now()->addHour();
 
-        $subscription = Subscription::factory()->paid(2)->create([
+        $subscription = Subscription::factory()->paid()->create([
             'user_id' => $teacher->id,
-            'exam_url_id' => $exam->id,
-            'max_students' => 2,
+            'max_students' => $initialMaxStudents,
+            'token_expired_at' => $initialExpiry,
         ]);
 
-        // Siswa 1 & 2 masuk -> Sukses
-        $this->postJson('/api/activation/verify', [
-            'token' => $subscription->token,
-            'student_name' => 'Siswa 1',
-        ])->assertOk();
-
-        $this->postJson('/api/activation/verify', [
-            'token' => $subscription->token,
-            'student_name' => 'Siswa 2',
-        ])->assertOk();
-
-        // Siswa 3 masuk -> Ditolak karena kuota penuh
-        $this->postJson('/api/activation/verify', [
-            'token' => $subscription->token,
-            'student_name' => 'Siswa 3',
-        ])->assertStatus(422);
-
-        // Guru membeli paket top-up kuota +10 siswa
-        $addonResponse = $this->actingAs($teacher)
+        // 1. Guru memilih tambah durasi 30 menit (Rp 3.000) dan kuota 10 siswa (Rp 5.000) -> total Rp 8.000
+        $response = $this->actingAs($teacher)
             ->post("/token/{$subscription->id}/addons", [
-                'type' => 'extra_students',
-                'option_value' => 10,
+                'duration_option' => 30,
+                'quota_option' => '10',
+                'payment_method' => 'bca_va',
             ]);
 
-        $addonResponse->assertRedirect();
-        $addonResponse->assertSessionHas('success');
+        $addon = SubscriptionAddon::where('subscription_id', $subscription->id)->latest('id')->firstOrFail();
+        $response->assertRedirect(route('subscriptions.addons.show', $addon->order_id));
 
+        // Status pesanan pending, VA number dihasilkan
+        $this->assertSame('pending', $addon->status);
+        $this->assertSame('combo', $addon->type);
+        $this->assertEquals(8000.00, (float) $addon->amount);
+        $this->assertNotEmpty($addon->va_number);
+
+        // PENTING: Data subscription BELUM berubah sebelum pembayaran lunas
         $subscription->refresh();
-        $this->assertEquals(12, $subscription->max_students);
-        $this->assertEquals(10, $subscription->extra_students_added);
+        $this->assertEquals($initialMaxStudents, $subscription->max_students);
+        $this->assertEquals(0, $subscription->extra_duration_minutes);
 
-        // Siswa 3 mencoba masuk lagi -> Sukses!
-        $this->postJson('/api/activation/verify', [
-            'token' => $subscription->token,
-            'student_name' => 'Siswa 3',
-        ])->assertOk();
+        // 2. Akses halaman konfirmasi/detail topup
+        $showResponse = $this->actingAs($teacher)
+            ->get(route('subscriptions.addons.show', $addon->order_id));
+        $showResponse->assertOk();
+        $showResponse->assertSee($addon->va_number);
+        $showResponse->assertSee('8.000');
+        $showResponse->assertSee('BCA Virtual Account');
+
+        // 3. Verifikasi pembayaran (cek status)
+        $this->partialMock(MidtransService::class, function ($mock) use ($addon) {
+            $mock->shouldReceive('getStatus')->with($addon->order_id)->andReturn([
+                'order_id' => $addon->order_id,
+                'transaction_status' => 'settlement',
+            ]);
+        });
+
+        $checkResponse = $this->actingAs($teacher)
+            ->post(route('subscriptions.addons.check-status', $addon->order_id));
+
+        $checkResponse->assertRedirect(route('subscriptions.addons.show', $addon->order_id));
+        $checkResponse->assertSessionHas('success');
+
+        // 4. Setelah lunas, perubahan data token diterapkan!
+        $addon->refresh();
+        $subscription->refresh();
+
+        $this->assertSame('paid', $addon->status);
+        $this->assertNotNull($addon->paid_at);
+        $this->assertEquals($initialMaxStudents + 10, $subscription->max_students);
+        $this->assertEquals(30, $subscription->extra_duration_minutes);
+    }
+
+    public function test_topup_addon_menolak_jika_durasi_dan_kuota_tidak_dipilih(): void
+    {
+        $teacher = User::factory()->create();
+        $subscription = Subscription::factory()->paid()->create([
+            'user_id' => $teacher->id,
+        ]);
+
+        $response = $this->actingAs($teacher)
+            ->post("/token/{$subscription->id}/addons", [
+                'duration_option' => 0,
+                'quota_option' => 'none',
+                'payment_method' => 'bca_va',
+            ]);
+
+        $response->assertRedirect();
+        $response->assertSessionHas('error');
     }
 
     public function test_admin_dan_school_admin_dapat_override_kuota_dan_durasi_secara_langsung(): void

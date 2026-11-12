@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\PlanOption;
 use App\Models\Subscription;
+use App\Models\SubscriptionAddon;
 use App\Models\User;
 use Carbon\Carbon;
 use Illuminate\Database\UniqueConstraintViolationException;
@@ -175,6 +176,27 @@ class SubscriptionService
                 ->first();
 
             if (! $subscription) {
+                $addon = SubscriptionAddon::query()
+                    ->where('order_id', $notification['order_id'])
+                    ->lockForUpdate()
+                    ->first();
+
+                if ($addon) {
+                    if (! $addon->va_number && ! empty($notification['va_number'])) {
+                        $addon->va_number = $notification['va_number'];
+                    }
+
+                    match ($notification['transaction_status'] ?? null) {
+                        'capture' => ($notification['fraud_status'] ?? null) === 'accept'
+                            ? app(SubscriptionAddonService::class)->applyAddonPayment($addon)
+                            : $addon->update(['status' => 'pending']),
+                        'settlement' => app(SubscriptionAddonService::class)->applyAddonPayment($addon),
+                        'pending' => $addon->update(['status' => 'pending']),
+                        'deny', 'cancel', 'expire', 'failure' => $addon->update(['status' => 'failed']),
+                        default => null,
+                    };
+                }
+
                 return;
             }
 

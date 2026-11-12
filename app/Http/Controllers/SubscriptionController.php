@@ -343,7 +343,7 @@ class SubscriptionController extends Controller
         );
 
         if (! $subscription->canExtendEmergency()) {
-            return back()->with('error', 'Token ini tidak memenuhi syarat untuk perpanjangan darurat atau jatah gratis 1x (+5 menit) sudah terpakai.');
+            return back()->with('error', 'Perpanjangan darurat +5 menit hanya dapat digunakan dalam 30 menit pertama setelah token kedaluwarsa dan belum pernah dipakai sebelumnya.');
         }
 
         $subscription->extendEmergency(5);
@@ -366,22 +366,83 @@ class SubscriptionController extends Controller
             'Anda tidak berhak mengubah token ini.'
         );
 
-        $validated = $request->validate([
-            'type' => ['required', 'string', 'in:extra_duration,extra_students'],
-            'option_value' => ['required', 'integer'],
+        // Kompatibilitas mundur untuk request satu tipe langsung
+        if ($request->filled('type') && $request->filled('option_value')) {
+            $validated = $request->validate([
+                'type' => ['required', 'string', 'in:extra_duration,extra_students'],
+                'option_value' => ['required', 'integer'],
+            ], [
+                'type.required' => 'Tipe paket tambahan wajib dipilih.',
+                'option_value.required' => 'Pilihan paket tambahan wajib dipilih.',
+            ]);
+
+            $addon = $addonService->createAndApplyAddon(
+                $user,
+                $subscription,
+                $validated['type'],
+                (int) $validated['option_value']
+            );
+
+            return back()->with('success', "Paket tambahan \"{$addon->typeLabel()}\" berhasil diaktifkan pada token {$subscription->token}!");
+        }
+
+        // Alur pesanan top-up Midtrans (pilihan durasi dan/atau kuota)
+        $data = $request->validate([
+            'duration_option' => ['nullable', 'integer', 'in:0,30,60,120'],
+            'quota_option' => ['nullable', 'string', 'in:none,10,25,50,unlimited,0'],
+            'payment_method' => ['required', 'string', Rule::in(array_keys(self::PAYMENT_METHODS))],
         ], [
-            'type.required' => 'Tipe paket tambahan wajib dipilih.',
-            'option_value.required' => 'Pilihan paket tambahan wajib dipilih.',
+            'payment_method.required' => 'Metode pembayaran wajib dipilih.',
+            'payment_method.in' => 'Metode pembayaran tidak valid.',
         ]);
 
-        $addon = $addonService->createAndApplyAddon(
-            $user,
-            $subscription,
-            $validated['type'],
-            (int) $validated['option_value']
-        );
+        $hasDuration = ! empty($data['duration_option']) && (int) $data['duration_option'] > 0;
+        $hasQuota = ! empty($data['quota_option']) && $data['quota_option'] !== 'none';
 
-        return back()->with('success', "Paket tambahan \"{$addon->typeLabel()}\" berhasil diaktifkan pada token {$subscription->token}!");
+        if (! $hasDuration && ! $hasQuota) {
+            return back()->with('error', 'Silakan pilih minimal salah satu paket tambahan (durasi atau kuota siswa).');
+        }
+
+        $addon = $addonService->createAddonOrder($user, $subscription, $data);
+
+        return redirect()
+            ->route('subscriptions.addons.show', $addon->order_id)
+            ->with('success', 'Pesanan top-up berhasil dibuat! Silakan selesaikan pembayaran untuk mengaktifkan perubahan.');
+    }
+
+    /**
+     * Detail pesanan dan konfirmasi pembayaran top-up via Midtrans.
+     */
+    public function showAddon(string $orderId, SubscriptionAddonService $addonService): View
+    {
+        $addon = $addonService->findForUser(auth()->user(), $orderId);
+
+        return view('subscriptions.addon_show', [
+            'addon' => $addon,
+            'subscription' => $addon->subscription,
+            'paymentMethods' => self::PAYMENT_METHODS,
+        ]);
+    }
+
+    /**
+     * Cek status pembayaran top-up langsung ke Midtrans atau sinkronisasi lokal.
+     */
+    public function checkAddonStatus(string $orderId, SubscriptionAddonService $addonService): RedirectResponse
+    {
+        $addon = $addonService->findForUser(auth()->user(), $orderId);
+        $addon = $addonService->syncStatusFromMidtrans($addon);
+
+        return match ($addon->status) {
+            'paid' => redirect()
+                ->route('subscriptions.addons.show', $addon->order_id)
+                ->with('success', 'Pembayaran diterima! Kuota / waktu tambahan telah berhasil diterapkan ke token.'),
+            'failed' => redirect()
+                ->route('subscriptions.addons.show', $addon->order_id)
+                ->with('error', 'Pembayaran gagal atau kedaluwarsa. Silakan lakukan pemesanan ulang.'),
+            default => redirect()
+                ->route('subscriptions.addons.show', $addon->order_id)
+                ->with('info', 'Pembayaran belum kami terima. Pastikan transfer sudah dilakukan lalu coba lagi.'),
+        };
     }
 
     /**
