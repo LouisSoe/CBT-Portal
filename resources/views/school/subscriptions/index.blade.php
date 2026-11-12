@@ -44,17 +44,17 @@
                 </div>
             @else
                 <div class="table-responsive">
-                    <table class="table table-hover align-middle mb-0">
+                    <table class="table table-hover align-middle mb-0" style="min-width: 920px;">
                         <thead class="table-light">
                             <tr>
-                                <th class="ps-4">Token</th>
-                                <th>Paket</th>
-                                <th>Status</th>
-                                <th>Assigned ke Guru</th>
-                                <th>Tertaut ke Ujian</th>
-                                <th>Sesi Siswa</th>
-                                <th>Berlaku Hingga</th>
-                                <th class="pe-4 text-end">Aksi</th>
+                                <th class="ps-4" style="min-width: 140px;">Token</th>
+                                <th style="min-width: 150px;">Paket</th>
+                                <th style="min-width: 90px;">Status</th>
+                                <th style="min-width: 160px;">Assigned ke Guru</th>
+                                <th style="min-width: 160px;">Tertaut ke Ujian</th>
+                                <th style="min-width: 90px;">Sesi Siswa</th>
+                                <th style="min-width: 130px;">Berlaku Hingga</th>
+                                <th class="pe-4 text-end" style="min-width: 110px;">Aksi</th>
                             </tr>
                         </thead>
                         <tbody>

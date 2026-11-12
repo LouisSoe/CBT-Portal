@@ -137,13 +137,13 @@
                 </div>
             @else
                 <div class="table-responsive">
-                    <table class="table table-hover align-middle mb-0">
+                    <table class="table table-hover align-middle mb-0" style="min-width: 600px;">
                         <thead>
                             <tr class="text-secondary small">
-                                <th class="border-0">NAMA SISWA</th>
-                                <th class="border-0">UJIAN</th>
-                                <th class="border-0">WAKTU MASUK</th>
-                                <th class="border-0 text-end">STATUS</th>
+                                <th class="border-0" style="min-width: 180px;">NAMA SISWA</th>
+                                <th class="border-0" style="min-width: 200px;">UJIAN</th>
+                                <th class="border-0" style="min-width: 120px;">WAKTU MASUK</th>
+                                <th class="border-0 text-end" style="min-width: 100px;">STATUS</th>
                             </tr>
                         </thead>
                         <tbody>

@@ -104,13 +104,13 @@
                         </div>
                     @else
                         <div class="table-responsive">
-                            <table class="table align-middle mb-0">
+                            <table class="table align-middle mb-0" style="min-width: 540px;">
                                 <thead>
                                     <tr class="text-secondary" style="font-size: .75rem; letter-spacing: .5px;">
-                                        <th class="border-0 fw-semibold">ORDER ID</th>
-                                        <th class="border-0 fw-semibold">GURU</th>
-                                        <th class="border-0 fw-semibold">PAKET</th>
-                                        <th class="border-0 fw-semibold text-center">STATUS</th>
+                                        <th class="border-0 fw-semibold" style="min-width: 140px;">ORDER ID</th>
+                                        <th class="border-0 fw-semibold" style="min-width: 140px;">GURU</th>
+                                        <th class="border-0 fw-semibold" style="min-width: 140px;">PAKET</th>
+                                        <th class="border-0 fw-semibold text-center" style="min-width: 90px;">STATUS</th>
                                     </tr>
                                 </thead>
                                 <tbody>

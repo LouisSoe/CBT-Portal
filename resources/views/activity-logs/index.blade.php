@@ -34,12 +34,12 @@
                 </div>
             @else
                 <div class="table-responsive">
-                    <table class="table align-middle mb-0">
+                    <table class="table align-middle mb-0" style="min-width: 650px;">
                         <thead>
                             <tr class="text-secondary" style="font-size: .75rem; letter-spacing: .5px;">
-                                <th class="fw-semibold border-0" style="width: 9rem;">WAKTU</th>
-                                <th class="fw-semibold border-0" style="width: 12rem;">AKTIVITAS</th>
-                                <th class="fw-semibold border-0">KETERANGAN</th>
+                                <th class="fw-semibold border-0" style="min-width: 140px;">WAKTU</th>
+                                <th class="fw-semibold border-0" style="min-width: 180px;">AKTIVITAS</th>
+                                <th class="fw-semibold border-0" style="min-width: 250px;">KETERANGAN</th>
                             </tr>
                         </thead>
                         <tbody>

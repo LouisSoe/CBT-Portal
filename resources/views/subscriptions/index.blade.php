@@ -260,16 +260,16 @@
                 </div>
             @else
                 <div class="table-responsive">
-                    <table class="table align-middle mb-0">
+                    <table class="table align-middle mb-0" style="min-width: 820px;">
                         <thead>
                             <tr class="text-secondary small">
-                                <th class="fw-semibold border-0">NO. PESANAN</th>
-                                <th class="fw-semibold border-0">PAKET</th>
-                                <th class="fw-semibold border-0">TOKEN SISWA</th>
-                                <th class="fw-semibold border-0">LINK SOAL TERIKAT</th>
-                                <th class="fw-semibold border-0 text-center">SESI</th>
-                                <th class="fw-semibold border-0 text-center">STATUS</th>
-                                <th class="fw-semibold border-0 text-end">AKSI</th>
+                                <th class="fw-semibold border-0" style="min-width: 150px;">NO. PESANAN</th>
+                                <th class="fw-semibold border-0" style="min-width: 160px;">PAKET</th>
+                                <th class="fw-semibold border-0" style="min-width: 130px;">TOKEN SISWA</th>
+                                <th class="fw-semibold border-0" style="min-width: 180px;">LINK SOAL TERIKAT</th>
+                                <th class="fw-semibold border-0 text-center" style="min-width: 80px;">SESI</th>
+                                <th class="fw-semibold border-0 text-center" style="min-width: 90px;">STATUS</th>
+                                <th class="fw-semibold border-0 text-end" style="min-width: 130px;">AKSI</th>
                             </tr>
                         </thead>
                         <tbody>

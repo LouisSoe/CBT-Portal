@@ -70,14 +70,14 @@
                 </div>
             @else
                 <div class="table-responsive">
-                    <table class="table align-middle table-hover mb-0">
+                    <table class="table align-middle table-hover mb-0" style="min-width: 720px;">
                         <thead class="bg-light">
                             <tr class="text-secondary small fw-semibold">
-                                <th class="ps-4 py-3">GURU</th>
-                                <th class="py-3">KONTAK</th>
-                                <th class="py-3">URL UJIAN</th>
-                                <th class="py-3">STATUS</th>
-                                <th class="pe-4 py-3 text-end">AKSI</th>
+                                <th class="ps-4 py-3" style="min-width: 180px;">GURU</th>
+                                <th class="py-3" style="min-width: 160px;">KONTAK</th>
+                                <th class="py-3" style="min-width: 140px;">URL UJIAN</th>
+                                <th class="py-3" style="min-width: 90px;">STATUS</th>
+                                <th class="pe-4 py-3 text-end" style="min-width: 110px;">AKSI</th>
                             </tr>
                         </thead>
                         <tbody>

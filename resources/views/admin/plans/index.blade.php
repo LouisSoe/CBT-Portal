@@ -27,15 +27,15 @@
                 </div>
             @else
                 <div class="table-responsive">
-                    <table class="table align-middle mb-0">
+                    <table class="table align-middle mb-0" style="min-width: 760px;">
                         <thead>
                             <tr class="text-secondary" style="font-size: .75rem; letter-spacing: .5px;">
-                                <th class="fw-semibold border-0">NAMA PAKET</th>
-                                <th class="fw-semibold border-0">DURASI</th>
-                                <th class="fw-semibold border-0">HARGA</th>
-                                <th class="fw-semibold border-0 text-center">PEMBELIAN</th>
-                                <th class="fw-semibold border-0 text-center">STATUS</th>
-                                <th class="fw-semibold border-0 text-end">AKSI</th>
+                                <th class="fw-semibold border-0" style="min-width: 240px;">NAMA PAKET</th>
+                                <th class="fw-semibold border-0" style="min-width: 110px;">DURASI</th>
+                                <th class="fw-semibold border-0" style="min-width: 130px;">HARGA</th>
+                                <th class="fw-semibold border-0 text-center" style="min-width: 120px;">PEMBELIAN</th>
+                                <th class="fw-semibold border-0 text-center" style="min-width: 90px;">STATUS</th>
+                                <th class="fw-semibold border-0 text-end" style="min-width: 80px;">AKSI</th>
                             </tr>
                         </thead>
                         <tbody>

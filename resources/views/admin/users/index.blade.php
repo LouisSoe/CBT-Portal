@@ -72,15 +72,15 @@
                 </div>
             @else
                 <div class="table-responsive">
-                    <table class="table align-middle mb-0">
+                    <table class="table align-middle mb-0" style="min-width: 800px;">
                         <thead>
                             <tr class="text-secondary" style="font-size: .75rem; letter-spacing: .5px;">
-                                <th class="fw-semibold border-0">NAMA & USERNAME</th>
-                                <th class="fw-semibold border-0">KONTAK</th>
-                                <th class="fw-semibold border-0 text-center">ROLE</th>
-                                <th class="fw-semibold border-0 text-center">STATUS</th>
-                                <th class="fw-semibold border-0 text-center">DATA</th>
-                                <th class="fw-semibold border-0 text-end">AKSI</th>
+                                <th class="fw-semibold border-0" style="min-width: 200px;">NAMA & USERNAME</th>
+                                <th class="fw-semibold border-0" style="min-width: 180px;">KONTAK</th>
+                                <th class="fw-semibold border-0 text-center" style="min-width: 90px;">ROLE</th>
+                                <th class="fw-semibold border-0 text-center" style="min-width: 90px;">STATUS</th>
+                                <th class="fw-semibold border-0 text-center" style="min-width: 130px;">DATA</th>
+                                <th class="fw-semibold border-0 text-end" style="min-width: 110px;">AKSI</th>
                             </tr>
                         </thead>
                         <tbody>

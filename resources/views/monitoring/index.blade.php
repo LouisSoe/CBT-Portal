@@ -228,16 +228,16 @@
             </div>
 
             <div class="table-responsive {{ $sessions->isEmpty() ? 'd-none' : '' }}" id="sessionsTableWrap">
-                <table class="table align-middle mb-0">
+                <table class="table align-middle mb-0" style="min-width: 860px;">
                     <thead>
                         <tr class="text-secondary" style="font-size: .75rem; letter-spacing: .5px;">
-                            <th class="fw-semibold border-0">NAMA SISWA</th>
-                            <th class="fw-semibold border-0">UJIAN</th>
-                            <th class="fw-semibold border-0 text-center">MASUK</th>
-                            <th class="fw-semibold border-0 text-center">DURASI</th>
-                            <th class="fw-semibold border-0 text-center">PELANGGARAN</th>
-                            <th class="fw-semibold border-0 text-center">STATUS</th>
-                            <th class="fw-semibold border-0 text-end">AKSI</th>
+                            <th class="fw-semibold border-0" style="min-width: 180px;">NAMA SISWA</th>
+                            <th class="fw-semibold border-0" style="min-width: 180px;">UJIAN</th>
+                            <th class="fw-semibold border-0 text-center" style="min-width: 120px;">MASUK</th>
+                            <th class="fw-semibold border-0 text-center" style="min-width: 90px;">DURASI</th>
+                            <th class="fw-semibold border-0 text-center" style="min-width: 120px;">PELANGGARAN</th>
+                            <th class="fw-semibold border-0 text-center" style="min-width: 100px;">STATUS</th>
+                            <th class="fw-semibold border-0 text-end" style="min-width: 140px;">AKSI</th>
                         </tr>
                     </thead>
                     <tbody id="sessionsBody">

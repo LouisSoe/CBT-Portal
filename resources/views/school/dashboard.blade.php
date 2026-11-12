@@ -120,13 +120,13 @@
                         </div>
                     @else
                         <div class="table-responsive">
-                            <table class="table align-middle table-hover mb-0">
+                            <table class="table align-middle table-hover mb-0" style="min-width: 580px;">
                                 <thead class="bg-light">
                                     <tr class="text-secondary small">
-                                        <th class="ps-4 py-2.5">TOKEN</th>
-                                        <th class="py-2.5">GURU PENERIMA</th>
-                                        <th class="py-2.5">SOAL TERTAUT</th>
-                                        <th class="pe-4 py-2.5 text-center">STATUS</th>
+                                        <th class="ps-4 py-2.5" style="min-width: 150px;">TOKEN</th>
+                                        <th class="py-2.5" style="min-width: 160px;">GURU PENERIMA</th>
+                                        <th class="py-2.5" style="min-width: 150px;">SOAL TERTAUT</th>
+                                        <th class="pe-4 py-2.5 text-center" style="min-width: 110px;">STATUS</th>
                                     </tr>
                                 </thead>
                                 <tbody>

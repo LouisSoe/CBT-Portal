@@ -255,16 +255,16 @@
                 </div>
             @else
                 <div class="table-responsive">
-                    <table class="table align-middle table-hover mb-0">
+                    <table class="table align-middle table-hover mb-0" style="min-width: 900px;">
                         <thead class="bg-light">
                             <tr class="text-secondary small fw-semibold">
-                                <th class="ps-4 py-3">NAMA SISWA</th>
-                                <th class="py-3">GURU / PENGAWAS</th>
-                                <th class="py-3">UJIAN</th>
-                                <th class="py-3">WAKTU AKTIVASI</th>
-                                <th class="py-3 text-center">PELANGGARAN</th>
-                                <th class="py-3 text-center">STATUS</th>
-                                <th class="pe-4 py-3 text-end">AKSI</th>
+                                <th class="ps-4 py-3" style="min-width: 170px;">NAMA SISWA</th>
+                                <th class="py-3" style="min-width: 160px;">GURU / PENGAWAS</th>
+                                <th class="py-3" style="min-width: 170px;">UJIAN</th>
+                                <th class="py-3" style="min-width: 150px;">WAKTU AKTIVASI</th>
+                                <th class="py-3 text-center" style="min-width: 120px;">PELANGGARAN</th>
+                                <th class="py-3 text-center" style="min-width: 100px;">STATUS</th>
+                                <th class="pe-4 py-3 text-end" style="min-width: 110px;">AKSI</th>
                             </tr>
                         </thead>
                         <tbody>

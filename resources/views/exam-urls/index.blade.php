@@ -36,16 +36,16 @@
                 </div>
             @else
                 <div class="table-responsive">
-                    <table class="table align-middle mb-0">
+                    <table class="table align-middle mb-0" style="min-width: 860px;">
                         <thead>
                             <tr class="text-secondary small">
-                                <th class="fw-semibold border-0">NAMA UJIAN</th>
-                                <th class="fw-semibold border-0">LINK SOAL</th>
-                                <th class="fw-semibold border-0 text-center">TOLERANSI PELANGGARAN</th>
-                                <th class="fw-semibold border-0">TOKEN TERIKAT</th>
-                                <th class="fw-semibold border-0 text-center">SESI SISWA</th>
-                                <th class="fw-semibold border-0 text-center">STATUS</th>
-                                <th class="fw-semibold border-0 text-end">AKSI</th>
+                                <th class="fw-semibold border-0" style="min-width: 180px;">NAMA UJIAN</th>
+                                <th class="fw-semibold border-0" style="min-width: 200px;">LINK SOAL</th>
+                                <th class="fw-semibold border-0 text-center" style="min-width: 160px;">TOLERANSI PELANGGARAN</th>
+                                <th class="fw-semibold border-0" style="min-width: 130px;">TOKEN TERIKAT</th>
+                                <th class="fw-semibold border-0 text-center" style="min-width: 100px;">SESI SISWA</th>
+                                <th class="fw-semibold border-0 text-center" style="min-width: 90px;">STATUS</th>
+                                <th class="fw-semibold border-0 text-end" style="min-width: 120px;">AKSI</th>
                             </tr>
                         </thead>
                         <tbody>
