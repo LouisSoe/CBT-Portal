@@ -122,7 +122,7 @@
                             @csrf
                             <input type="hidden" name="exam_url_id" value="{{ $filters['exam_url_id'] ?? '' }}">
                             <button type="submit" class="btn btn-outline-danger rounded-3 px-3 w-100 fw-semibold">
-                                <i class="bi bi-arrow-repeat me-1"></i> {{ ($activeViolationToken && ! $activeViolationToken->isExpired()) ? 'Rotasi Token Baru' : 'Generate Token Pelanggaran' }}
+                                <i class="bi bi-arrow-repeat me-1"></i> {{ ($activeViolationToken && ! $activeViolationToken->isExpired()) ? 'Perbarui Kode Sekarang' : 'Buat Kode Pelanggaran' }}
                             </button>
                         </form>
                     </div>
@@ -139,9 +139,9 @@
                             <span class="badge rounded-pill bg-success-subtle text-success px-3 py-1 fw-semibold">
                                 <i class="bi bi-box-arrow-right me-1"></i>TOKEN KELUAR SEKOLAH
                             </span>
-                            <span class="badge bg-light text-secondary border small">Kiosk Exit Mode</span>
+                            <span class="badge bg-light text-secondary border small">Izin Keluar Aplikasi</span>
                         </div>
-                        <h5 class="fw-bold text-dark mb-1">Exit Token</h5>
+                        <h5 class="fw-bold text-dark mb-1">Token Selesai Ujian</h5>
                         <p class="text-secondary small mb-3">
                             Diberikan kepada siswa yang telah menyelesaikan ujian agar dapat keluar dari aplikasi mode ujian terkunci.
                         </p>
@@ -184,7 +184,7 @@
                             @csrf
                             <input type="hidden" name="exam_url_id" value="{{ $filters['exam_url_id'] ?? '' }}">
                             <button type="submit" class="btn btn-outline-primary rounded-3 px-3 w-100 fw-semibold">
-                                <i class="bi bi-arrow-repeat me-1"></i> {{ $activeExitToken ? 'Buat Token Baru' : 'Generate Token Keluar' }}
+                                <i class="bi bi-arrow-repeat me-1"></i> {{ $activeExitToken ? 'Buat Kode Baru' : 'Buat Kode Selesai Ujian' }}
                             </button>
                         </form>
                     </div>
@@ -320,9 +320,9 @@
                                                   onsubmit="return confirm('Buka blokir siswa {{ $s->student_name }} agar dapat melanjutkan ujian?');">
                                                 @csrf
                                                 <button type="submit"
-                                                        class="btn btn-sm btn-outline-success rounded-3 px-2 py-1 d-inline-flex align-items-center gap-1"
+                                                        class="btn btn-sm btn-outline-success rounded-3 px-3 py-1.5 d-inline-flex align-items-center gap-1 fw-semibold"
                                                         title="Buka blokir siswa">
-                                                    <i class="bi bi-unlock"></i> Unblock
+                                                    <i class="bi bi-unlock-fill me-1"></i> Buka Blokir
                                                 </button>
                                             </form>
                                         @elseif ($s->status === 'masuk')

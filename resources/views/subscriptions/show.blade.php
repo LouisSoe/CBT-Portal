@@ -21,7 +21,7 @@
         </a>
         <h1 class="fw-bold text-midnight fs-3 mb-1">Detail Pesanan</h1>
         <p class="text-secondary mb-0">
-            Order ID: <span class="fw-semibold text-dark">{{ $subscription->order_id }}</span>
+            Nomor Pesanan: <span class="fw-semibold text-dark">{{ $subscription->order_id }}</span>
         </p>
     </div>
 
@@ -152,8 +152,7 @@
 
                         <div class="alert alert-light border rounded-3 small mb-0">
                             <i class="bi bi-people me-1"></i>
-                            Bagikan token ini ke seluruh siswa di kelas. Token dapat dipakai bersama
-                            tanpa batas jumlah siswa.
+                            Bagikan token ini ke siswa di kelas Anda (Kapasitas: {{ $subscription->quotaLabel() }}).
                         </div>
                     @elseif ($subscription->status === 'paid')
                         <div class="alert alert-danger border-0 rounded-3 small mb-0">

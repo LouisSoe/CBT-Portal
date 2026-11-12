@@ -6,7 +6,6 @@ use App\Models\ActivationSession;
 use App\Models\ActivityLog;
 use App\Models\ExamUrl;
 use App\Models\Subscription;
-use App\Models\TeacherSetting;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -66,7 +65,13 @@ class ActivationService
             ]);
         }
 
-        if ($subscription->token_expired_at === null || $subscription->token_expired_at->isPast()) {
+        if ($subscription->token_expired_at === null) {
+            throw ValidationException::withMessages([
+                'token' => 'Jadwal pelaksanaan ujian untuk token ini belum diatur oleh guru Anda.',
+            ]);
+        }
+
+        if ($subscription->token_expired_at->isPast()) {
             if ($subscription->status === 'paid') {
                 $subscription->update(['status' => 'expired']);
             }
@@ -82,6 +87,28 @@ class ActivationService
             throw ValidationException::withMessages([
                 'token' => 'Guru belum mengatur URL ujian. Silakan hubungi guru Anda.',
             ]);
+        }
+
+        // Cek batasan kuota kapasitas siswa untuk subscription ini
+        $maxStudents = $subscription->maxStudents();
+        if ($maxStudents !== null) {
+            $isReturningStudent = ActivationSession::query()
+                ->where('subscription_id', $subscription->id)
+                ->whereRaw('LOWER(student_name) = ?', [strtolower(trim($studentName))])
+                ->exists();
+
+            if (! $isReturningStudent) {
+                $uniqueStudentsCount = (int) ActivationSession::query()
+                    ->where('subscription_id', $subscription->id)
+                    ->distinct()
+                    ->count('student_name');
+
+                if ($uniqueStudentsCount >= $maxStudents) {
+                    throw ValidationException::withMessages([
+                        'token' => "Kapasitas kuota siswa untuk paket ini ({$maxStudents} siswa) telah penuh. Silakan hubungi guru Anda untuk upgrade paket.",
+                    ]);
+                }
+            }
         }
 
         $maxViolations = $examUrl->max_violations;
@@ -198,33 +225,21 @@ class ActivationService
     }
 
     /**
-     * URL ujian aktif milik token atau guru pemilik token.
-     *
-     * Bila token dibeli school admin dan diassign ke guru (assigned_to_user_id != null),
-     * URL ujian diambil dari setting guru penerima, bukan school admin.
+     * URL ujian aktif yang dipasangkan ke token.
      */
     private function resolveActiveExamUrl(Subscription $subscription): ?ExamUrl
     {
-        // 1. Cek apakah token sudah dipasangkan langsung ke 1 URL ujian tertentu.
+        // 1. URL yang dipasangkan langsung ke subscription
         if ($subscription->examUrl) {
             return $subscription->examUrl->is_active ? $subscription->examUrl : null;
         }
 
-        // 2. Resolusi pemilik efektif: guru penerima jika diassign, atau pembeli.
-        $effectiveUserId = $subscription->assigned_to_user_id ?? $subscription->user_id;
-
-        // 3. Fallback: URL aktif umum milik pemilik efektif token.
-        $examUrl = TeacherSetting::query()
-            ->where('user_id', $effectiveUserId)
-            ->with('activeExamUrl')
-            ->first()
-            ?->activeExamUrl;
-
-        // URL harus masih boleh dipakai.
-        if ($examUrl && ! $examUrl->is_active) {
-            return null;
+        // 2. Fallback: URL aktif dari preferensi guru pemilik / penerima token
+        $setting = $subscription->effectiveUser()->setting;
+        if ($setting && $setting->activeExamUrl) {
+            return $setting->activeExamUrl->is_active ? $setting->activeExamUrl : null;
         }
 
-        return $examUrl;
+        return null;
     }
 }

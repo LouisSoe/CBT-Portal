@@ -5,13 +5,50 @@
 @section('content')
     <div class="d-flex flex-column flex-md-row justify-content-between align-items-start align-items-md-center gap-3 mb-4">
         <div>
-            <h1 class="fw-bold text-midnight fs-3 mb-1">Token Saya</h1>
-            <p class="text-secondary mb-0">Riwayat pembelian token kelas dan masa berlakunya.</p>
+            <h1 class="fw-bold text-midnight fs-3 mb-1">Token Kelas Saya</h1>
+            <p class="text-secondary mb-0">Kelola token ujian kelas Anda, atur jadwal pelaksanaan, dan hubungkan dengan link soal.</p>
         </div>
 
         <a href="{{ route('plans.index') }}" class="btn btn-primary rounded-3 px-4 py-2 fw-semibold d-flex align-items-center flex-shrink-0">
-            <i class="bi bi-cart-plus fs-5 me-2"></i> Beli Token
+            <i class="bi bi-cart-plus fs-5 me-2"></i> Beli Token Baru
         </a>
+    </div>
+
+    {{-- Bantuan Praktis 3 Jenis Token (Collapsible, tidak menutupi konten utama) --}}
+    <div class="card border-0 rounded-4 shadow-sm-custom bg-white mb-4">
+        <div class="card-body p-3">
+            <div class="d-flex align-items-center justify-content-between cursor-pointer" data-bs-toggle="collapse" data-bs-target="#tokenGuideCollapse" aria-expanded="false" style="cursor: pointer;">
+                <div class="d-flex align-items-center gap-2">
+                    <i class="bi bi-info-circle text-secondary fs-5"></i>
+                    <span class="fw-semibold text-dark small">Panduan: Mengenal 3 Jenis Token CBT</span>
+                </div>
+                <span class="small text-muted d-flex align-items-center gap-1">
+                    <span>Buka Panduan</span> <i class="bi bi-chevron-down"></i>
+                </span>
+            </div>
+            <div class="collapse pt-3" id="tokenGuideCollapse">
+                <div class="row g-3 small">
+                    <div class="col-12 col-md-4">
+                        <div class="p-3 rounded-3 bg-light border">
+                            <strong class="text-dark d-block mb-1">1. Token Kelas (Untuk Siswa)</strong>
+                            <p class="text-secondary mb-0">Bagikan kode ini kepada seluruh siswa di kelas untuk mulai masuk ujian di aplikasi CBT.</p>
+                        </div>
+                    </div>
+                    <div class="col-12 col-md-4">
+                        <div class="p-3 rounded-3 bg-light border">
+                            <strong class="text-dark d-block mb-1">2. Token Pelanggaran (Buka Kunci)</strong>
+                            <p class="text-secondary mb-0">Berikan 6 digit ini jika ada siswa yang layarnya terkunci karena tidak sengaja keluar aplikasi.</p>
+                        </div>
+                    </div>
+                    <div class="col-12 col-md-4">
+                        <div class="p-3 rounded-3 bg-light border">
+                            <strong class="text-dark d-block mb-1">3. Token Keluar (Izin Keluar)</strong>
+                            <p class="text-secondary mb-0">Berikan kode ini hanya kepada siswa yang sudah selesai ujian agar bisa menutup aplikasi.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
     </div>
 
     {{-- Selector Ujian Aktif (jika ada token aktif) --}}
@@ -57,55 +94,76 @@
     @if ($activeTokens->isNotEmpty())
         @if ($activeTokens->count() === 1)
             @php $item = $activeTokens->first(); @endphp
-            <div class="card border-0 rounded-4 shadow-sm-custom mb-4" style="background: linear-gradient(135deg, #1a3375 0%, #255AF5 100%);">
-                <div class="card-body p-4 text-white">
-                    <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3">
-                        <div>
-                            <div class="d-flex align-items-center gap-2 mb-2">
-                                <span class="text-uppercase" style="font-size: .7rem; letter-spacing: .5px; opacity: .8;">
-                                    TOKEN KELAS AKTIF SAAT INI
+            <div class="card border-0 rounded-4 shadow-sm-custom bg-white mb-4">
+                <div class="card-body p-4 p-lg-5">
+                    <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-3">
+                        <div class="d-flex align-items-center gap-2">
+                            <span class="badge bg-light text-dark border">
+                                TOKEN KELAS AKTIF
+                            </span>
+                            @if ($item->isTrial())
+                                <span class="badge bg-light text-dark border">
+                                    <i class="bi bi-gift me-1"></i> Bonus Trial
                                 </span>
-                                @if ($usableSubscriptions->count() > 1)
-                                    <span class="badge bg-white bg-opacity-25 text-white fw-normal" style="font-size: .65rem;">
-                                        <i class="bi bi-stack me-1"></i> {{ $usableSubscriptions->count() }} Token Aktif
-                                    </span>
-                                @endif
-                                <span class="badge bg-white bg-opacity-25 text-white fw-normal" style="font-size: .65rem;">
-                                    <i class="bi bi-people me-1"></i> {{ $item->activation_sessions_count }} Sesi Siswa
-                                </span>
+                            @endif
+                            <span class="badge bg-light text-secondary border">
+                                <i class="bi bi-people me-1"></i> {{ $item->activation_sessions_count }} Sesi Siswa
+                            </span>
+                        </div>
+
+                        @if ($item->examUrl)
+                            <div class="small text-secondary">
+                                Terikat Soal: <strong class="text-dark">{{ $item->examUrl->exam_name }}</strong>
                             </div>
-                            <div class="fw-bold text-break mb-2 font-monospace" style="font-size: 1.4rem; letter-spacing: 2px;">
-                                {{ $item->token }}
+                        @else
+                            <div class="small text-danger fw-semibold">
+                                <i class="bi bi-exclamation-circle me-1"></i> Belum terikat ke tautan soal
                             </div>
-                            <div class="small mb-1" style="opacity: .9;">
-                                {{ $item->planOption?->name }} &bull;
-                                berlaku hingga {{ $item->token_expired_at?->translatedFormat('d M Y, H:i') }} WIB
-                            </div>
-                            @if ($item->examUrl)
-                                <div class="small d-inline-flex align-items-center gap-1 mt-1 bg-white bg-opacity-25 px-2 py-1 rounded-2">
-                                    <i class="bi bi-link-45deg"></i> Terikat Ujian:
-                                    <strong class="text-white">{{ $item->examUrl->exam_name }}</strong>
-                                </div>
+                        @endif
+                    </div>
+
+                    <div class="token-display-box my-3">
+                        {{ $item->token }}
+                    </div>
+
+                    <div class="d-flex flex-column flex-md-row justify-content-between align-items-start align-items-md-center gap-3 pt-2">
+                        <div class="small text-secondary">
+                            <strong>{{ $item->planOption?->name }}</strong> &bull;
+                            Kuota {{ $item->maxStudents() ?? 40 }} Siswa &bull;
+                            @if ($item->token_expired_at)
+                                Berlaku hingga <strong class="text-dark">{{ $item->token_expired_at->translatedFormat('d M Y, H:i') }} WIB</strong>
                             @else
-                                <div class="small d-inline-flex align-items-center gap-1 mt-1 text-warning bg-dark bg-opacity-25 px-2 py-1 rounded-2">
-                                    <i class="bi bi-exclamation-circle"></i> Belum terikat ke ujian. Siswa belum bisa mengakses soal.
-                                </div>
+                                <span class="text-dark fw-semibold">Belum Dijadwalkan (Durasi {{ $item->planOption?->duration_hours ?? 2 }} Jam)</span>
                             @endif
                         </div>
 
-                        <div class="d-flex flex-wrap gap-2 flex-shrink-0">
-                            <button type="button" class="btn btn-light rounded-3 px-3 fw-semibold"
+                        <div class="d-flex flex-wrap gap-2">
+                            <button type="button" class="btn btn-primary rounded-3 px-3"
                                     onclick="copyText(@js($item->token), this)">
-                                <i class="bi bi-clipboard me-1"></i> Salin
+                                <i class="bi bi-clipboard me-1"></i> Salin Token
+                            </button>
+                            @if (! $item->scheduled_start_at)
+                                <form method="POST" action="{{ route('subscriptions.update-schedule', $item) }}" class="d-inline"
+                                      onsubmit="return confirm('Mulai ujian sekarang? Token akan aktif selama {{ $item->planOption?->duration_hours ?? 2 }} jam ke depan.')">
+                                    @csrf
+                                    <input type="hidden" name="start_now" value="1">
+                                    <button type="submit" class="btn btn-outline-secondary rounded-3 px-3">
+                                        <i class="bi bi-play-circle me-1"></i> Mulai Sekarang
+                                    </button>
+                                </form>
+                            @endif
+                            <button type="button" class="btn btn-outline-secondary rounded-3 px-3"
+                                    onclick="openScheduleModal(@js($item->id), @js($item->token), @js($item->planOption?->duration_hours ?? 2))">
+                                <i class="bi bi-calendar-event me-1"></i> {{ $item->scheduled_start_at ? 'Ubah Jadwal' : 'Atur Jadwal' }}
                             </button>
                             @if ($item->isTokenUsable())
-                                <button type="button" class="btn btn-outline-light rounded-3 px-3"
+                                <button type="button" class="btn btn-outline-secondary rounded-3 px-3"
                                         onclick="openAssignExamModal(@js($item->id), @js($item->exam_url_id), @js($item->token))">
-                                    <i class="bi bi-link me-1"></i> {{ $item->exam_url_id ? 'Ganti Ujian' : 'Pilih Ujian' }}
+                                    <i class="bi bi-link me-1"></i> {{ $item->exam_url_id ? 'Ganti Soal' : 'Hubungkan Soal' }}
                                 </button>
                             @endif
                             <a href="{{ route('subscriptions.show', $item->order_id) }}"
-                               class="btn btn-outline-light rounded-3 px-3">
+                               class="btn btn-outline-secondary rounded-3 px-3">
                                 Detail
                             </a>
                         </div>
@@ -114,68 +172,59 @@
             </div>
         @else
             {{-- Lebih dari 1 Token Aktif untuk Ujian ini (Multi-Kelas) --}}
-            <div class="card border-0 rounded-4 shadow-sm-custom mb-4 overflow-hidden" style="background: linear-gradient(135deg, #162a63 0%, #1e45b8 100%);">
-                <div class="card-body p-4 text-white">
-                    <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-2 mb-3 pb-3 border-bottom border-white border-opacity-20">
+            <div class="card border-0 rounded-4 shadow-sm-custom bg-white mb-4">
+                <div class="card-body p-4">
+                    <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-2 mb-3 pb-3 border-bottom">
                         <div>
-                            <div class="d-flex align-items-center gap-2 mb-1">
-                                <h5 class="fw-bold text-white mb-0 fs-6">
-                                    <i class="bi bi-stack me-1"></i> TOKEN KELAS AKTIF ({{ $activeTokens->count() }} KELAS)
-                                </h5>
-                                <span class="badge bg-warning text-dark fw-semibold" style="font-size: .7rem;">
-                                    Multi-Kelas
-                                </span>
-                            </div>
-                            <p class="small text-white-50 mb-0">
-                                1 Ujian yang sama dapat digunakan untuk beberapa kelas berbeda, dengan masing-masing kelas menggunakan token tersendiri.
+                            <h5 class="fw-bold text-dark mb-1 fs-6">
+                                TOKEN KELAS AKTIF ({{ $activeTokens->count() }} KELAS)
+                            </h5>
+                            <p class="small text-secondary mb-0">
+                                Setiap kelas menggunakan token tersendiri untuk membuka soal yang sama.
                             </p>
                         </div>
                         @if ($selectedExam)
-                            <div class="bg-white bg-opacity-10 px-3 py-1 rounded-3 small border border-white border-opacity-25">
-                                <i class="bi bi-link-45deg me-1"></i>Ujian: <strong class="text-white">{{ $selectedExam->exam_name }}</strong>
+                            <div class="bg-light px-3 py-1 rounded-3 small border">
+                                Ujian: <strong class="text-dark">{{ $selectedExam->exam_name }}</strong>
                             </div>
                         @endif
                     </div>
 
                     <div class="d-flex flex-column gap-3">
                         @foreach ($activeTokens as $idx => $item)
-                            <div class="p-3 rounded-3 bg-white bg-opacity-10 border border-white border-opacity-25 text-white">
+                            <div class="p-3 rounded-3 bg-light border">
                                 <div class="d-flex flex-column flex-lg-row justify-content-between align-items-lg-center gap-3">
                                     <div>
                                         <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
-                                            <span class="badge bg-white text-primary fw-bold rounded-pill px-2 py-0.5" style="font-size: .7rem;">
-                                                Token Kelas #{{ $idx + 1 }}
+                                            <span class="badge bg-white text-dark border rounded-pill px-2 py-0.5">
+                                                Kelas #{{ $idx + 1 }}
                                             </span>
-                                            <span class="small text-white-50">
-                                                {{ $item->planOption?->name }} &bull; berlaku hingga {{ $item->token_expired_at?->translatedFormat('d M Y, H:i') }} WIB
+                                            <span class="small text-secondary">
+                                                {{ $item->planOption?->name }} &bull; s/d {{ $item->token_expired_at?->translatedFormat('d M Y, H:i') }} WIB
                                             </span>
-                                            <span class="badge bg-light bg-opacity-25 text-white fw-normal" style="font-size: .65rem;">
-                                                <i class="bi bi-people me-1"></i> {{ $item->activation_sessions_count }} Siswa Aktif
+                                            <span class="badge bg-white text-secondary border">
+                                                {{ $item->activation_sessions_count }} Siswa
                                             </span>
                                         </div>
 
-                                        <div class="fw-bold font-monospace text-break fs-4 my-1" style="letter-spacing: 2px;">
+                                        <div class="fw-bold font-monospace text-dark fs-4 my-1" style="letter-spacing: 2px;">
                                             {{ $item->token }}
-                                        </div>
-
-                                        <div class="small text-white-50">
-                                            Order ID: <span class="font-monospace text-white">{{ $item->order_id }}</span>
                                         </div>
                                     </div>
 
                                     <div class="d-flex flex-wrap gap-2 flex-shrink-0">
-                                        <button type="button" class="btn btn-light rounded-3 px-3 fw-semibold d-inline-flex align-items-center gap-1"
+                                        <button type="button" class="btn btn-primary btn-sm rounded-3 px-3"
                                                 onclick="copyText(@js($item->token), this)">
-                                            <i class="bi bi-clipboard"></i> Salin Token Kelas #{{ $idx + 1 }}
+                                            <i class="bi bi-clipboard me-1"></i> Salin Token #{{ $idx + 1 }}
                                         </button>
                                         @if ($item->isTokenUsable())
-                                            <button type="button" class="btn btn-outline-light rounded-3 px-3"
+                                            <button type="button" class="btn btn-outline-secondary btn-sm rounded-3 px-3"
                                                     onclick="openAssignExamModal(@js($item->id), @js($item->exam_url_id), @js($item->token))">
                                                 <i class="bi bi-link me-1"></i> Ganti
                                             </button>
                                         @endif
                                         <a href="{{ route('subscriptions.show', $item->order_id) }}"
-                                           class="btn btn-outline-light rounded-3 px-3">
+                                           class="btn btn-outline-secondary btn-sm rounded-3 px-3">
                                             Detail
                                         </a>
                                     </div>
@@ -187,33 +236,14 @@
             </div>
         @endif
     @else
-        <div class="alert alert-warning border-0 rounded-3 shadow-sm-custom d-flex gap-3 mb-4">
-            <i class="bi bi-exclamation-triangle fs-4 flex-shrink-0"></i>
+        <div class="alert alert-secondary border bg-white rounded-3 shadow-sm-custom d-flex gap-3 mb-4">
+            <i class="bi bi-info-circle fs-5 flex-shrink-0 text-dark"></i>
             <div class="small">
                 <strong>Anda belum punya token aktif{{ $selectedExam ? ' untuk ujian ini' : '' }}.</strong>
                 Beli paket terlebih dahulu agar siswa dapat masuk ujian dengan token.
             </div>
         </div>
     @endif
-
-    {{-- Banner Rujukan Pengawasan Ujian ke Monitoring --}}
-    <div class="card border-0 rounded-4 shadow-sm-custom bg-white mb-4 p-3 d-flex flex-row align-items-center justify-content-between flex-wrap gap-3">
-        <div class="d-flex align-items-center gap-3">
-            <div class="rounded-3 p-2 bg-primary-subtle text-primary">
-                <i class="bi bi-shield-check fs-3"></i>
-            </div>
-            <div>
-                <h6 class="fw-bold text-dark mb-1">Pengawasan Ujian (Token Pelanggaran & Token Keluar)</h6>
-                <p class="text-secondary small mb-0">
-                    Untuk membuat dan mengelola <strong>Token Pelanggaran</strong> dan <strong>Token Keluar</strong> siswa secara langsung saat ujian, silakan buka menu <strong>Monitoring Ujian</strong>.
-                </p>
-            </div>
-        </div>
-        <a href="{{ route('monitoring.index') }}" class="btn btn-outline-primary rounded-3 px-3 py-2 fw-semibold flex-shrink-0 d-inline-flex align-items-center gap-2">
-            <i class="bi bi-activity"></i>
-            <span>Buka Monitoring Ujian</span>
-        </a>
-    </div>
 
     <h5 class="fw-bold text-dark mb-1">Riwayat Transaksi</h5>
     {{-- Riwayat --}}
@@ -232,11 +262,11 @@
                 <div class="table-responsive">
                     <table class="table align-middle mb-0">
                         <thead>
-                            <tr class="text-secondary" style="font-size: .75rem; letter-spacing: .5px;">
-                                <th class="fw-semibold border-0">ORDER ID</th>
+                            <tr class="text-secondary small">
+                                <th class="fw-semibold border-0">NO. PESANAN</th>
                                 <th class="fw-semibold border-0">PAKET</th>
-                                <th class="fw-semibold border-0">TOKEN</th>
-                                <th class="fw-semibold border-0">UJIAN TERIKAT</th>
+                                <th class="fw-semibold border-0">TOKEN SISWA</th>
+                                <th class="fw-semibold border-0">LINK SOAL TERIKAT</th>
                                 <th class="fw-semibold border-0 text-center">SESI</th>
                                 <th class="fw-semibold border-0 text-center">STATUS</th>
                                 <th class="fw-semibold border-0 text-end">AKSI</th>
@@ -268,9 +298,20 @@
                                     </td>
 
                                     <td>
-                                        <div class="text-dark small fw-semibold">{{ $subscription->planOption?->name ?? '-' }}</div>
+                                        <div class="text-dark small fw-semibold">
+                                            {{ $subscription->planOption?->name ?? '-' }}
+                                            @if ($subscription->isTrial())
+                                                <span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle rounded-pill px-2 py-0.5 ms-1" style="font-size: .65rem;">
+                                                    <i class="bi bi-gift-fill me-0.5"></i> Trial
+                                                </span>
+                                            @endif
+                                        </div>
                                         <div class="text-muted" style="font-size: .7rem;">
-                                            Rp {{ number_format((float) $subscription->amount, 0, ',', '.') }}
+                                            @if ($subscription->isTrial())
+                                                Gratis (Rp 0) &bull; Kuota {{ $subscription->maxStudents() ?? 40 }} Siswa
+                                            @else
+                                                Rp {{ number_format((float) $subscription->amount, 0, ',', '.') }} &bull; Kuota {{ $subscription->maxStudents() ? $subscription->maxStudents().' Siswa' : 'Unlimited' }}
+                                            @endif
                                         </div>
                                     </td>
 
@@ -345,39 +386,92 @@
                 <form method="POST" id="assignExamForm" action="">
                     @csrf
                     <div class="modal-header border-0 pb-0">
-                        <h5 class="modal-title fw-bold text-dark">Pasangkan Ujian ke Token</h5>
+                        <h5 class="modal-title fw-bold text-dark">Hubungkan Link Soal ke Token</h5>
                         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
                     </div>
 
                     <div class="modal-body pt-3">
                         <p class="text-secondary small mb-3">
-                            Pilih URL ujian yang akan dibuka saat siswa memasukkan token ini. Setiap token terikat khusus ke 1 ujian.
+                            Pilih tautan soal (Google Forms / Quizizz) yang akan dibuka saat siswa memasukkan token ini di aplikasi.
                         </p>
 
                         <div class="mb-3">
-                            <label class="form-label text-secondary fw-semibold small">TOKEN</label>
-                            <input type="text" class="form-control rounded-3 py-2 bg-light fw-bold" id="assignModalTokenDisplay" readonly style="font-family: 'Courier New', monospace;">
+                            <label class="form-label text-secondary fw-semibold small">KODE TOKEN KELAS</label>
+                            <input type="text" class="form-control rounded-3 py-2 bg-light fw-bold font-monospace" id="assignModalTokenDisplay" readonly>
                         </div>
 
                         <div class="mb-3">
-                            <label for="assign_exam_url_id" class="form-label text-secondary fw-semibold small">PILIH URL UJIAN</label>
+                            <label for="assign_exam_url_id" class="form-label text-secondary fw-semibold small">PILIH TAUTAN SOAL UJIAN</label>
                             <select name="exam_url_id" id="assign_exam_url_id" class="form-select rounded-3 py-2">
-                                <option value="">-- Lepas Ujian (Belum Terhubung) --</option>
+                                <option value="">-- Lepas Tautan (Belum Terhubung) --</option>
                                 @foreach ($examUrls as $eu)
                                     <option value="{{ $eu->id }}">
                                         {{ $eu->exam_name }}
                                     </option>
                                 @endforeach
                             </select>
-                            <div class="form-text small">
-                                Siswa yang memasukkan token ini akan diarahkan ke URL ujian tersebut.
+                            <div class="form-text small text-secondary">
+                                Siswa yang memasukkan token ini akan langsung diarahkan ke soal yang dipilih.
                             </div>
                         </div>
                     </div>
 
                     <div class="modal-footer border-0 pt-0">
                         <button type="button" class="btn btn-light border rounded-3 px-4" data-bs-dismiss="modal">Batal</button>
-                        <button type="submit" class="btn btn-primary rounded-3 px-4 fw-semibold">Simpan Hubungan</button>
+                        <button type="submit" class="btn btn-primary rounded-3 px-4 fw-semibold">Simpan Tautan Soal</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    {{-- Modal Atur Jadwal Ujian --}}
+    <div class="modal fade" id="scheduleModal" tabindex="-1" aria-labelledby="scheduleModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content rounded-4 border-0 shadow">
+                <form id="scheduleForm" method="POST" action="">
+                    @csrf
+                    <div class="modal-header border-0 pb-0">
+                        <h5 class="modal-title fw-bold text-dark" id="scheduleModalLabel">Atur Jadwal Ujian</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
+                    </div>
+
+                    <div class="modal-body p-4">
+                        <p class="text-secondary small mb-3">
+                            Tentukan tanggal dan jam mulai ujian. Ujian akan aktif selama durasi paket sejak jam mulai.
+                        </p>
+
+                        <div class="mb-3">
+                            <label class="form-label small fw-semibold text-secondary">Token Kelas</label>
+                            <input type="text" id="scheduleModalTokenDisplay" class="form-control rounded-3 font-monospace bg-light" readonly>
+                        </div>
+
+                        <div class="row g-3 mb-3">
+                            <div class="col-12 col-sm-6">
+                                <label for="modal_scheduled_date" class="form-label small fw-semibold text-dark">Tanggal Ujian <span class="text-danger">*</span></label>
+                                <input type="date" name="scheduled_date" id="modal_scheduled_date" class="form-control rounded-3"
+                                       value="{{ now()->format('Y-m-d') }}" min="{{ now()->format('Y-m-d') }}" required>
+                            </div>
+                            <div class="col-12 col-sm-6">
+                                <label for="modal_start_time" class="form-label small fw-semibold text-dark">Jam Mulai <span class="text-danger">*</span></label>
+                                <input type="time" name="start_time" id="modal_start_time" class="form-control rounded-3"
+                                       value="{{ now()->addMinutes(5)->format('H:i') }}" required>
+                            </div>
+                        </div>
+
+                        <div class="p-3 rounded-3 bg-light border">
+                            <div class="d-flex align-items-center gap-2 small text-secondary">
+                                <i class="bi bi-info-circle text-primary fs-5 flex-shrink-0"></i>
+                                <div>
+                                    Durasi ujian: <strong class="text-dark"><span id="scheduleDurationDisplay">2</span> Jam</strong>. Token akan otomatis kedaluwarsa setelah durasi tersebut berakhir.
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="modal-footer border-0 pt-0">
+                        <button type="button" class="btn btn-light border rounded-3 px-4" data-bs-dismiss="modal">Batal</button>
+                        <button type="submit" class="btn btn-primary rounded-3 px-4 fw-semibold">Simpan Jadwal</button>
                     </div>
                 </form>
             </div>
@@ -419,6 +513,14 @@
         document.getElementById('assignModalTokenDisplay').value = tokenStr || '-';
         document.getElementById('assign_exam_url_id').value = currentExamUrlId || '';
         new bootstrap.Modal(document.getElementById('assignExamModal')).show();
+    }
+
+    function openScheduleModal(subscriptionId, tokenStr, durationHours) {
+        const form = document.getElementById('scheduleForm');
+        form.action = `/token/${subscriptionId}/jadwalkan`;
+        document.getElementById('scheduleModalTokenDisplay').value = tokenStr || '-';
+        document.getElementById('scheduleDurationDisplay').innerText = durationHours || '2';
+        new bootstrap.Modal(document.getElementById('scheduleModal')).show();
     }
 </script>
 @endpush

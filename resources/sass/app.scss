@@ -1,143 +1,230 @@
 // -----------------------------------------------------------------------------
-// CBT Edupongo Portal — Bootstrap 5 + tema kustom
+// CBT Edupongo Portal — Bootstrap 5 + Tema Bersih, Netral & Minimalis
 // -----------------------------------------------------------------------------
 
 @import "bootstrap/scss/bootstrap";
 @import "bootstrap-icons/font/bootstrap-icons.css";
 
 // -----------------------------------------------------------------------------
-// Variabel warna mengikuti identitas CBT Edupongo
+// Variabel warna netral (Slate & Zinc Palette — tenang, bersih, tanpa distraksi)
 // -----------------------------------------------------------------------------
 :root {
-    --cbt-blue: #255af5;
-    --cbt-blue-dark: #1a42bc;
-    --cbt-midnight: #1a3375;
-    --cbt-navy: #0b1437;
-    --cbt-bg: #f4f7fe;
-    --cbt-border: #dee2e6;
+    --cbt-primary: #1e293b;        // Slate 800 (elegan, netral, tegas)
+    --cbt-primary-dark: #0f172a;   // Slate 900
+    --cbt-midnight: #0f172a;
+    --cbt-navy: #0f172a;
+    --cbt-bg: #f8fafc;            // Slate 50 (sangat bersih dan lembut di mata)
+    --cbt-card-bg: #ffffff;
+    --cbt-border: #e2e8f0;        // Slate 200 (garis pembatas halus)
+    --cbt-border-dark: #cbd5e1;   // Slate 300
+    --cbt-text-dark: #0f172a;      // Slate 900 (keterbacaan maksimal)
+    --cbt-text-secondary: #475569; // Slate 600
+    --cbt-text-muted: #64748b;     // Slate 500
 }
 
 body {
     background-color: var(--cbt-bg);
+    color: var(--cbt-text-dark);
     font-family: "Instrument Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    font-size: 0.95rem;
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
 }
 
-// --- Teks utilitas -----------------------------------------------------------
-.text-midnight {
-    color: var(--cbt-midnight) !important;
+// --- Kontras & keterbacaan teks netral ---------------------------------------
+.text-dark {
+    color: var(--cbt-text-dark) !important;
 }
 
+.text-secondary {
+    color: var(--cbt-text-secondary) !important;
+}
+
+.text-muted {
+    color: var(--cbt-text-muted) !important;
+}
+
+.text-midnight,
 .text-navy {
-    color: var(--cbt-navy) !important;
+    color: var(--cbt-text-dark) !important;
 }
 
-// --- Tombol ------------------------------------------------------------------
+// --- Tombol minimalis bernuansa netral ---------------------------------------
+.btn {
+    font-size: 0.95rem;
+    font-weight: 600;
+    padding: 0.55rem 1.25rem;
+    border-radius: 0.5rem;
+    transition: all 0.15s ease-in-out;
+}
+
+.btn-sm {
+    font-size: 0.85rem;
+    padding: 0.35rem 0.85rem;
+}
+
+.btn-lg {
+    font-size: 1.05rem;
+    padding: 0.75rem 1.6rem;
+}
+
 .btn-primary {
-    background-color: var(--cbt-blue);
-    border-color: var(--cbt-blue);
+    background-color: var(--cbt-primary);
+    border-color: var(--cbt-primary);
+    color: #ffffff;
 
     &:hover,
     &:focus {
-        background-color: var(--cbt-blue-dark);
-        border-color: var(--cbt-blue-dark);
+        background-color: var(--cbt-primary-dark);
+        border-color: var(--cbt-primary-dark);
+        color: #ffffff;
     }
 }
 
-// --- Form --------------------------------------------------------------------
+.btn-outline-primary {
+    color: var(--cbt-primary);
+    border-color: var(--cbt-border-dark);
+
+    &:hover,
+    &:focus {
+        background-color: #f1f5f9;
+        border-color: var(--cbt-primary);
+        color: var(--cbt-primary);
+    }
+}
+
+// --- Form & Input bersih ----------------------------------------------------
 .form-control,
 .form-select {
-    border: 1px solid #ced4da;
+    border: 1.5px solid var(--cbt-border);
+    background-color: #ffffff;
+    font-size: 0.95rem;
+    padding: 0.65rem 0.9rem;
+    border-radius: 0.5rem;
+    color: var(--cbt-text-dark);
+
+    &:focus {
+        border-color: var(--cbt-primary);
+        box-shadow: 0 0 0 0.2rem rgba(15, 23, 42, 0.08);
+    }
+
+    &::placeholder {
+        color: #94a3b8;
+    }
 }
 
-.form-control:focus,
-.form-select:focus {
-    border-color: var(--cbt-blue);
-    box-shadow: 0 0 0 0.25rem rgba(37, 90, 245, 0.2);
+.form-label {
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: #334155;
+    margin-bottom: 0.35rem;
 }
 
-// --- Kartu -------------------------------------------------------------------
+// --- Tampilan Token Besar & Jelas (Netral, tidak menyolok) --------------------
+.token-display-box {
+    background: #f8fafc;
+    border: 2px solid var(--cbt-border-dark);
+    border-radius: 0.75rem;
+    padding: 1rem 1.5rem;
+    font-family: "Courier New", Courier, monospace;
+    font-size: 1.8rem;
+    font-weight: 700;
+    letter-spacing: 4px;
+    color: var(--cbt-text-dark);
+    text-align: center;
+    user-select: all;
+}
+
+.token-proctor-box {
+    background: #ffffff;
+    border: 1.5px solid var(--cbt-border);
+    border-radius: 0.75rem;
+    padding: 0.85rem 1rem;
+    font-family: "Courier New", Courier, monospace;
+    font-weight: 700;
+    letter-spacing: 3px;
+}
+
+// --- Badge bernuansa netral & tenang ----------------------------------------
+.badge {
+    font-size: 0.8rem;
+    padding: 0.35rem 0.7rem;
+    font-weight: 600;
+    letter-spacing: 0.2px;
+}
+
+// --- Kartu bersih dengan bayangan minimal -----------------------------------
 .card {
-    border-radius: 1rem;
+    border-radius: 0.875rem;
+    border: 1px solid var(--cbt-border) !important;
 }
 
 .shadow-sm-custom {
-    box-shadow: 0 0.125rem 0.25rem rgba(0, 0, 0, 0.04) !important;
-    border: 1px solid rgba(0, 0, 0, 0.05) !important;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04) !important;
+    border: 1px solid var(--cbt-border) !important;
 }
 
-// --- Animasi kecil -----------------------------------------------------------
-.fade-in {
-    animation: cbtFadeIn 0.3s ease-in-out;
+// --- Indikator langkah sederhana --------------------------------------------
+.step-number-badge {
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    background-color: #f1f5f9;
+    color: var(--cbt-text-dark);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+    font-size: 0.875rem;
+    flex-shrink: 0;
 }
 
-@keyframes cbtFadeIn {
-    from {
-        opacity: 0;
-        transform: translateY(5px);
-    }
-    to {
-        opacity: 1;
-        transform: translateY(0);
-    }
-}
-
-.cursor-pointer {
-    cursor: pointer;
-}
-
-.transition-all {
-    transition: all 0.2s ease-in-out;
-}
-
-.hover-lift:hover {
-    transform: translateY(-3px);
-    box-shadow: 0 10px 20px -5px rgba(0, 0, 0, 0.08) !important;
-    border-color: #93c5fd !important;
-}
-
-// --- Sidebar -----------------------------------------------------------------
+// --- Sidebar minimalis & rapi ------------------------------------------------
 .nav-link-custom {
     display: flex;
     align-items: center;
-    gap: 1rem;
-    padding: 0.75rem 1rem;
-    color: #6c757d;
+    gap: 0.85rem;
+    padding: 0.65rem 0.95rem;
+    color: #475569;
+    font-weight: 500;
+    font-size: 0.92rem;
     text-decoration: none;
     border-radius: 0.5rem;
-    transition: all 0.2s;
+    transition: all 0.15s ease-in-out;
 
     &:hover {
-        background-color: #f1f3f5;
-        color: #212529;
+        background-color: #f1f5f9;
+        color: #0f172a;
     }
 
     &.active {
-        background-color: var(--cbt-blue);
-        color: #fff;
+        background-color: var(--cbt-primary);
+        color: #ffffff;
+        font-weight: 600;
 
         i {
-            color: #fff;
+            color: #ffffff;
         }
     }
 
     &[aria-disabled="true"] {
-        opacity: 0.5;
+        opacity: 0.4;
         pointer-events: none;
     }
 }
 
-// --- Pilihan metode pembayaran ----------------------------------------------
+// --- Pilihan metode pembayaran yang tenang ----------------------------------
 .method-option {
     border-color: var(--cbt-border) !important;
-    background-color: #fff;
+    background-color: #ffffff;
 
     &:hover {
-        border-color: #93c5fd !important;
-        background-color: #f8faff;
+        border-color: var(--cbt-border-dark) !important;
+        background-color: #f8fafc;
     }
 
     &.selected {
-        border-color: var(--cbt-blue) !important;
-        background-color: #eef3ff;
+        border-color: var(--cbt-primary) !important;
+        background-color: #f8fafc;
     }
 }

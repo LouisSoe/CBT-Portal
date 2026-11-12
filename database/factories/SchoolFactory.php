@@ -36,4 +36,13 @@ class SchoolFactory extends Factory
             'is_active' => false,
         ]);
     }
+
+    public function activeSubscription(int $quota = 500): static
+    {
+        return $this->state(fn () => [
+            'student_quota' => $quota,
+            'subscription_status' => School::STATUS_ACTIVE,
+            'subscription_expires_at' => now()->addYear(),
+        ]);
+    }
 }

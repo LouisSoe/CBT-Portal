@@ -28,6 +28,8 @@ class PlanOptionRequest extends FormRequest
         return [
             'name' => ['required', 'string', 'max:100'],
             'duration_hours' => ['required', 'integer', 'min:1'],
+            'max_students' => ['nullable', 'integer', 'min:1'],
+            'billing_type' => ['nullable', 'string', 'in:one_time,annual_school'],
             'price' => ['required', 'integer', 'min:0'],
             'description' => ['nullable', 'string', 'max:500'],
             'is_active' => ['boolean'],

@@ -7,6 +7,7 @@ use App\Models\PlanOption;
 use App\Models\Subscription;
 use App\Services\ExamTokenService;
 use App\Services\SubscriptionService;
+use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -44,12 +45,13 @@ class SubscriptionController extends Controller
     ) {}
 
     /**
-     * Daftar paket yang tersedia untuk dibeli.
+     * Daftar paket yang tersedia untuk dibeli oleh guru.
+     * Hanya menampilkan paket per sesi / jam (one_time).
      */
     public function plans(): View
     {
         return view('subscriptions.plans', [
-            'plans' => PlanOption::query()->active()->orderBy('duration_hours')->get(),
+            'plans' => PlanOption::query()->active()->oneTime()->orderBy('duration_hours')->get(),
         ]);
     }
 
@@ -58,10 +60,10 @@ class SubscriptionController extends Controller
      */
     public function checkout(PlanOption $plan): View|RedirectResponse
     {
-        if (! $plan->is_active) {
+        if (! $plan->is_active || $plan->isAnnualSchool()) {
             return redirect()
                 ->route('plans.index')
-                ->with('error', 'Paket ini sedang tidak tersedia.');
+                ->with('error', 'Paket ini sedang tidak tersedia untuk akun guru.');
         }
 
         return view('subscriptions.checkout', [
@@ -267,6 +269,64 @@ class SubscriptionController extends Controller
         }
 
         return back()->with('success', 'Hubungan ujian pada token ini telah dilepas.');
+    }
+
+    /**
+     * Atur atau perbarui jadwal pelaksanaan ujian untuk token (misal: aktifkan 2 jam token trial).
+     */
+    public function updateSchedule(Request $request, Subscription $subscription): RedirectResponse
+    {
+        $user = auth()->user();
+        abort_unless(
+            $subscription->user_id === $user->id || $subscription->assigned_to_user_id === $user->id,
+            403,
+            'Anda tidak berhak mengubah jadwal token ini.'
+        );
+
+        if ($subscription->token_expired_at && $subscription->token_expired_at->isPast()) {
+            return back()->with('error', 'Token yang sudah selesai atau kedaluwarsa tidak dapat dijadwalkan ulang.');
+        }
+
+        $durationHours = $subscription->planOption?->duration_hours ?? 2;
+
+        if ($request->boolean('start_now')) {
+            $startAt = now();
+            $endAt = $startAt->copy()->addHours($durationHours);
+
+            $subscription->update([
+                'scheduled_start_at' => $startAt,
+                'scheduled_end_at' => $endAt,
+                'token_expired_at' => $endAt,
+            ]);
+
+            return back()->with('success', "Ujian telah dimulai sekarang! Token aktif selama {$durationHours} jam (berakhir pukul {$endAt->format('H:i')} WIB).");
+        }
+
+        $data = $request->validate([
+            'scheduled_date' => ['required', 'date', 'after_or_equal:today'],
+            'start_time' => ['required', 'date_format:H:i'],
+        ], [
+            'scheduled_date.required' => 'Tanggal ujian wajib diisi.',
+            'scheduled_date.after_or_equal' => 'Tanggal ujian tidak boleh di masa lalu.',
+            'start_time.required' => 'Jam mulai ujian wajib diisi.',
+            'start_time.date_format' => 'Format jam mulai tidak valid (HH:mm).',
+        ]);
+
+        $startAt = Carbon::createFromFormat(
+            'Y-m-d H:i',
+            "{$data['scheduled_date']} {$data['start_time']}",
+            config('app.timezone')
+        );
+
+        $endAt = $startAt->copy()->addHours($durationHours);
+
+        $subscription->update([
+            'scheduled_start_at' => $startAt,
+            'scheduled_end_at' => $endAt,
+            'token_expired_at' => $endAt,
+        ]);
+
+        return back()->with('success', "Jadwal ujian berhasil disimpan: {$startAt->translatedFormat('d M Y, H:i')} - {$endAt->format('H:i')} WIB (Durasi {$durationHours} Jam).");
     }
 
     /**

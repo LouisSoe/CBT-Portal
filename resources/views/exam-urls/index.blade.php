@@ -38,10 +38,10 @@
                 <div class="table-responsive">
                     <table class="table align-middle mb-0">
                         <thead>
-                            <tr class="text-secondary" style="font-size: .75rem; letter-spacing: .5px;">
+                            <tr class="text-secondary small">
                                 <th class="fw-semibold border-0">NAMA UJIAN</th>
-                                <th class="fw-semibold border-0">URL</th>
-                                <th class="fw-semibold border-0 text-center">BATAS PELANGGARAN</th>
+                                <th class="fw-semibold border-0">LINK SOAL</th>
+                                <th class="fw-semibold border-0 text-center">TOLERANSI PELANGGARAN</th>
                                 <th class="fw-semibold border-0">TOKEN TERIKAT</th>
                                 <th class="fw-semibold border-0 text-center">SESI SISWA</th>
                                 <th class="fw-semibold border-0 text-center">STATUS</th>

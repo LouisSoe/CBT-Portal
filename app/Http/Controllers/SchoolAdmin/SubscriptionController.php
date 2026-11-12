@@ -29,12 +29,14 @@ class SubscriptionController extends Controller
     ) {}
 
     /**
-     * Daftar paket yang tersedia.
+     * Daftar paket yang tersedia untuk admin sekolah.
      */
     public function plans(): View
     {
         return view('school.subscriptions.plans', [
-            'plans' => PlanOption::query()->active()->orderBy('duration_hours')->get(),
+            'annualPlans' => PlanOption::query()->active()->annualSchool()->orderBy('price')->get(),
+            'hourlyPlans' => PlanOption::query()->active()->oneTime()->orderBy('duration_hours')->get(),
+            'plans' => PlanOption::query()->active()->orderBy('price')->get(),
         ]);
     }
 

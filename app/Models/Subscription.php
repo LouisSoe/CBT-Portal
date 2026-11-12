@@ -24,6 +24,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
     'assigned_to_user_id',
     'exam_url_id',
     'plan_option_id',
+    'max_students',
     'order_id',
     'token',
     'token_expired_at',
@@ -51,6 +52,7 @@ class Subscription extends Model
             'scheduled_end_at' => 'datetime',
             'paid_at' => 'datetime',
             'amount' => 'decimal:2',
+            'max_students' => 'integer',
         ];
     }
 
@@ -106,6 +108,14 @@ class Subscription extends Model
     }
 
     /**
+     * Apakah token ini merupakan bonus trial / uji coba gratis.
+     */
+    public function isTrial(): bool
+    {
+        return $this->payment_method === 'trial_bonus' || (float) $this->amount === 0.0;
+    }
+
+    /**
      * Token masih sah dipakai: sudah lunas dan belum melewati masa berlaku.
      */
     public function isTokenUsable(): bool
@@ -114,7 +124,57 @@ class Subscription extends Model
             return false;
         }
 
-        return $this->token_expired_at !== null && $this->token_expired_at->isFuture();
+        if ($this->token_expired_at === null) {
+            return true;
+        }
+
+        return $this->token_expired_at->isFuture();
+    }
+
+    /**
+     * Kapasitas maksimal siswa yang diizinkan untuk subscription ini.
+     */
+    public function maxStudents(): ?int
+    {
+        return $this->max_students ?? $this->planOption?->max_students;
+    }
+
+    public function quotaLabel(): string
+    {
+        $max = $this->maxStudents();
+
+        return $max === null ? 'Siswa Tak Terbatas' : "Maks. {$max} Siswa";
+    }
+
+    /**
+     * Apakah token ini memiliki kuota siswa tak terbatas.
+     */
+    public function isUnlimitedStudents(): bool
+    {
+        return $this->maxStudents() === null;
+    }
+
+    /**
+     * Hitung jumlah siswa unik yang telah masuk menggunakan subscription ini.
+     */
+    public function uniqueStudentsCount(): int
+    {
+        return (int) $this->activationSessions()
+            ->distinct()
+            ->count('student_name');
+    }
+
+    /**
+     * Periksa apakah kuota siswa baru sudah tercapai.
+     */
+    public function hasReachedStudentQuota(): bool
+    {
+        $max = $this->maxStudents();
+        if ($max === null) {
+            return false;
+        }
+
+        return $this->uniqueStudentsCount() >= $max;
     }
 
     /**
@@ -149,6 +209,14 @@ class Subscription extends Model
                 'label' => 'Belum Dibayar',
                 'badge' => 'bg-warning-subtle text-warning-emphasis',
                 'icon' => 'bi-hourglass-split',
+            ];
+        }
+
+        if (! $this->scheduled_start_at && ! $this->token_expired_at) {
+            return [
+                'label' => 'Belum Dijadwalkan',
+                'badge' => 'bg-warning-subtle text-warning-emphasis',
+                'icon' => 'bi-calendar-plus',
             ];
         }
 

@@ -33,124 +33,134 @@
         </div>
     </div>
 
-    {{-- QUICK PROCTOR TOKENS (Token Pelanggaran & Token Keluar) --}}
-    <div class="row g-4 mb-4">
-        {{-- Card Violation Token --}}
-        <div class="col-12 col-lg-6">
-            <div class="card border-0 rounded-4 shadow-sm-custom bg-white h-100">
-                <div class="card-body p-4 d-flex flex-column justify-content-between">
-                    <div>
-                        <div class="d-flex align-items-center justify-content-between mb-2">
-                            <span class="badge rounded-pill bg-danger-subtle text-danger px-3 py-1 fw-semibold">
-                                <i class="bi bi-shield-exclamation me-1"></i>TOKEN PELANGGARAN
-                            </span>
-                            <span class="badge bg-light text-secondary border small">Rotasi 5 Menit</span>
-                        </div>
-                        <h5 class="fw-bold text-dark mb-1">Violation Token</h5>
-                        <p class="text-secondary small mb-3">
-                            Diberikan kepada siswa yang terkunci karena melakukan pelanggaran agar dapat melanjutkan ujian (selama belum melebihi toleransi).
-                        </p>
+    {{--
+        Kejujuran status: URL ujian bisa berupa Google Form/Kahoot/Quizizz yang
+        tidak dapat memanggil API kita, jadi tidak ada data kehadiran real-time.
+    --}}
+    <div class="alert alert-secondary border-0 rounded-3 shadow-sm-custom d-flex gap-3 mb-4">
+        <i class="bi bi-info-circle fs-4 flex-shrink-0 text-primary"></i>
+        <div class="small">
+            <strong>Status di sini mencatat aktivitas masuk, bukan kehadiran langsung.</strong>
+            Karena URL ujian dapat menunjuk ke layanan pihak ketiga (Google Form, Kahoot, Quizizz),
+            sistem tidak menerima sinyal berkala. Status hanya: <em>Masuk</em> (sudah pakai token),
+            <em>Selesai</em> (ditandai selesai atau diakhiri), dan <em>Kedaluwarsa</em> (token habis).
+        </div>
+    </div>
 
-                        <div class="p-3 rounded-3 mb-3 bg-light border border-light-subtle" id="violationTokenCard">
-                            @if ($activeViolationToken && ! $activeViolationToken->isExpired())
-                                <div class="d-flex justify-content-between align-items-center flex-wrap gap-2" id="violationActiveBox">
-                                    <div>
-                                        <div class="text-muted" style="font-size: .7rem; letter-spacing: .5px;">KODE TOKEN AKTIF</div>
-                                        <div class="fw-bold text-danger font-monospace" style="font-size: 1.8rem; letter-spacing: 3px;" id="violationTokenDisplay">
-                                           {{ $activeViolationToken->token }}
-                                        </div>
-                                    </div>
-                                    <div class="text-end">
-                                        <span class="badge bg-danger text-white rounded-pill px-3 py-1 mb-1 d-inline-block" id="violationTimerBadge">
-                                            <i class="bi bi-clock-history me-1"></i>
-                                            <span id="violationTimer">05:00</span>
-                                        </span>
-                                        <div class="text-muted small" style="font-size: .7rem;" id="violationUsageDisplay">
-                                            Digunakan {{ $activeViolationToken->usage_count }} kali
-                                        </div>
+    {{-- QUICK PROCTOR TOKENS (Token Pelanggaran & Token Keluar) --}}
+    <div class="card border-0 rounded-4 shadow-sm-custom bg-white mb-4">
+        <div class="card-body p-4">
+            <div class="row g-4">
+                {{-- Token Buka Kunci (Violation Token) --}}
+                <div class="col-12 col-lg-6 border-end-lg pe-lg-4">
+                    <div class="d-flex align-items-center justify-content-between mb-2">
+                        <span class="badge bg-light text-dark border">
+                            TOKEN PELANGGARAN
+                        </span>
+                        <span class="badge bg-light text-secondary border small">Rotasi 5 Menit</span>
+                    </div>
+
+                    <h5 class="fw-bold text-dark mb-1 fs-6">
+                        Token Buka Kunci Siswa <span class="text-secondary fw-normal">(&bull; Violation Token &bull;)</span>
+                    </h5>
+                    <p class="text-secondary small mb-3">
+                        Gunakan kode 6 digit ini jika layar siswa terkunci karena keluar dari aplikasi saat ujian.
+                    </p>
+
+                    <div class="token-proctor-box mb-3 text-center" id="violationTokenCard">
+                        @if ($activeViolationToken && ! $activeViolationToken->isExpired())
+                            <div class="d-flex justify-content-between align-items-center flex-wrap gap-2" id="violationActiveBox">
+                                <div class="text-start">
+                                    <div class="text-muted small" style="letter-spacing: .5px;">KODE BUKA KUNCI:</div>
+                                    <div class="fw-bold text-dark font-monospace fs-3" id="violationTokenDisplay">
+                                       {{ $activeViolationToken->token }}
                                     </div>
                                 </div>
-                            @else
-                                <div class="text-center py-2 text-muted" id="violationEmptyBox">
-                                    <i class="bi bi-shield-x fs-3 d-block mb-1 text-secondary opacity-50"></i>
-                                    <span class="small" id="violationEmptyText">Belum ada token pelanggaran aktif. Klik tombol di bawah untuk membuat.</span>
+                                <div class="text-end">
+                                    <span class="badge bg-light text-dark border rounded-pill px-3 py-1 mb-1 d-inline-block" id="violationTimerBadge">
+                                        <i class="bi bi-clock me-1"></i>
+                                        <span id="violationTimer">05:00</span>
+                                    </span>
+                                    <div class="text-muted small" id="violationUsageDisplay">
+                                        Dipakai {{ $activeViolationToken->usage_count }} kali
+                                    </div>
                                 </div>
-                            @endif
-                        </div>
+                            </div>
+                        @else
+                            <div class="py-2 text-muted" id="violationEmptyBox">
+                                <span class="small" id="violationEmptyText">Belum ada kode buka kunci aktif.</span>
+                            </div>
+                        @endif
                     </div>
 
                     <div class="d-flex flex-wrap gap-2 pt-2 border-top">
                         <button type="button" class="btn btn-outline-secondary rounded-3 px-3 flex-grow-1 {{ ($activeViolationToken && ! $activeViolationToken->isExpired()) ? '' : 'd-none' }}" id="btnCopyViolation"
                                 onclick="copyText(document.getElementById('violationTokenDisplay')?.textContent?.trim() || '', this)">
-                            <i class="bi bi-clipboard me-1"></i> Salin Token
+                            <i class="bi bi-clipboard me-1"></i> Salin Kode
                         </button>
                         <form method="POST" action="{{ route('monitoring.generate-violation') }}" class="flex-grow-1">
                             @csrf
                             <input type="hidden" name="exam_url_id" value="{{ $selectedExamUrlId }}">
-                            <button type="submit" class="btn btn-outline-danger rounded-3 px-3 w-100 fw-semibold" id="btnGenerateViolation">
-                                <i class="bi bi-arrow-repeat me-1"></i> <span id="btnGenerateViolationText">{{ ($activeViolationToken && ! $activeViolationToken->isExpired()) ? 'Rotasi Token Baru' : 'Generate Token Pelanggaran' }}</span>
+                            <button type="submit" class="btn btn-primary rounded-3 px-3 w-100 fw-semibold" id="btnGenerateViolation">
+                                <i class="bi bi-arrow-repeat me-1"></i> <span id="btnGenerateViolationText">{{ ($activeViolationToken && ! $activeViolationToken->isExpired()) ? 'Perbarui Kode Sekarang' : 'Buat Kode Pelanggaran' }}</span>
                             </button>
                         </form>
                     </div>
                 </div>
-            </div>
-        </div>
 
-        {{-- Card Exit Token --}}
-        <div class="col-12 col-lg-6">
-            <div class="card border-0 rounded-4 shadow-sm-custom bg-white h-100">
-                <div class="card-body p-4 d-flex flex-column justify-content-between">
-                    <div>
-                        <div class="d-flex align-items-center justify-content-between mb-2">
-                            <span class="badge rounded-pill bg-success-subtle text-success px-3 py-1 fw-semibold">
-                                <i class="bi bi-box-arrow-right me-1"></i>TOKEN KELUAR
-                            </span>
-                            <span class="badge bg-light text-secondary border small">Kiosk Exit Mode</span>
-                        </div>
-                        <h5 class="fw-bold text-dark mb-1">Exit Token</h5>
-                        <p class="text-secondary small mb-3">
-                            Diberikan kepada siswa yang telah menyelesaikan ujian agar dapat keluar dari aplikasi mode ujian terkunci (kiosk mode).
-                        </p>
+                {{-- Token Selesai Ujian (Exit Token) --}}
+                <div class="col-12 col-lg-6 ps-lg-4">
+                    <div class="d-flex align-items-center justify-content-between mb-2">
+                        <span class="badge bg-light text-dark border">
+                            TOKEN KELUAR
+                        </span>
+                        <span class="badge bg-light text-secondary border small">Izin Keluar Aplikasi</span>
+                    </div>
 
-                        <div class="p-3 rounded-3 mb-3 bg-light border border-light-subtle">
-                            @if ($activeExitToken)
-                                <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
-                                    <div>
-                                        <div class="text-muted" style="font-size: .7rem; letter-spacing: .5px;">KODE TOKEN AKTIF</div>
-                                        <div class="fw-bold text-dark font-monospace" style="font-size: 1.8rem; letter-spacing: 3px;" id="exitTokenDisplay">
-                                            {{ $activeExitToken->token }}
-                                        </div>
-                                    </div>
-                                    <div class="text-end">
-                                        <span class="badge bg-success-subtle text-success rounded-pill px-3 py-2 mb-1 d-inline-block">
-                                            <i class="bi bi-check-circle me-1"></i> Aktif
-                                        </span>
-                                        <div class="text-muted small" style="font-size: .7rem;">
-                                            Digunakan {{ $activeExitToken->usage_count }} kali
-                                        </div>
+                    <h5 class="fw-bold text-dark mb-1 fs-6">
+                        Token Selesai Ujian <span class="text-secondary fw-normal">(&bull; Exit Token &bull;)</span>
+                    </h5>
+                    <p class="text-secondary small mb-3">
+                        Gunakan kode 6 digit ini untuk siswa yang telah selesai mengerjakan soal agar dapat menutup aplikasi.
+                    </p>
+
+                    <div class="token-proctor-box mb-3 text-center">
+                        @if ($activeExitToken)
+                            <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+                                <div class="text-start">
+                                    <div class="text-muted small" style="letter-spacing: .5px;">KODE SELESAI AKTIF:</div>
+                                    <div class="fw-bold text-dark font-monospace fs-3" id="exitTokenDisplay">
+                                        {{ $activeExitToken->token }}
                                     </div>
                                 </div>
-                            @else
-                                <div class="text-center py-2 text-muted">
-                                    <i class="bi bi-box-arrow-right fs-3 d-block mb-1 text-secondary opacity-50"></i>
-                                    <span class="small">Belum ada token keluar aktif. Klik tombol di bawah untuk membuat.</span>
+                                <div class="text-end">
+                                    <span class="badge bg-light text-dark border rounded-pill px-3 py-1 mb-1 d-inline-block">
+                                        <i class="bi bi-check2 me-1"></i> Aktif
+                                    </span>
+                                    <div class="text-muted small">
+                                        Dipakai {{ $activeExitToken->usage_count }} kali
+                                    </div>
                                 </div>
-                            @endif
-                        </div>
+                            </div>
+                        @else
+                            <div class="py-2 text-muted">
+                                <span class="small">Belum ada token keluar aktif.</span>
+                            </div>
+                        @endif
                     </div>
 
                     <div class="d-flex flex-wrap gap-2 pt-2 border-top">
                         @if ($activeExitToken)
                             <button type="button" class="btn btn-outline-secondary rounded-3 px-3 flex-grow-1" id="btnCopyExit"
                                     onclick="copyText(@js($activeExitToken->token), this)">
-                                <i class="bi bi-clipboard me-1"></i> Salin Token
+                                <i class="bi bi-clipboard me-1"></i> Salin Kode
                             </button>
                         @endif
                         <form method="POST" action="{{ route('monitoring.generate-exit') }}" class="flex-grow-1">
                             @csrf
                             <input type="hidden" name="exam_url_id" value="{{ $selectedExamUrlId }}">
-                            <button type="submit" class="btn btn-outline-primary rounded-3 px-3 w-100 fw-semibold">
-                                <i class="bi bi-arrow-repeat me-1"></i> {{ $activeExitToken ? 'Buat Token Baru' : 'Generate Token Keluar' }}
+                            <button type="submit" class="btn btn-outline-secondary rounded-3 px-3 w-100 fw-semibold">
+                                <i class="bi bi-arrow-repeat me-1"></i> {{ $activeExitToken ? 'Buat Kode Baru' : 'Buat Kode Selesai Ujian' }}
                             </button>
                         </form>
                     </div>
@@ -159,71 +169,56 @@
         </div>
     </div>
 
-    {{-- Kartu statistik --}}
-    <div class="row g-3 mb-4">
-        @foreach ([
-            ['key' => 'masuk', 'label' => 'MASUK', 'icon' => 'bi-box-arrow-in-right', 'warna' => '#255AF5'],
-            ['key' => 'selesai', 'label' => 'SELESAI', 'icon' => 'bi-check-circle', 'warna' => '#198754'],
-            ['key' => 'diblokir', 'label' => 'DIBLOKIR', 'icon' => 'bi-shield-slash-fill', 'warna' => '#dc3545'],
-            ['key' => 'kedaluwarsa', 'label' => 'KEDALUWARSA', 'icon' => 'bi-clock-history', 'warna' => '#6c757d'],
-            ['key' => 'hari_ini', 'label' => 'MASUK HARI INI', 'icon' => 'bi-calendar-check', 'warna' => '#0B1437'],
-        ] as $kartu)
-            <div class="col-6 col-md-4 col-xl">
-                <div class="card border-0 rounded-4 shadow-sm-custom bg-white h-100">
-                    <div class="card-body p-3 p-xl-4">
-                        <div class="d-flex align-items-center gap-2 mb-2">
-                            <i class="bi {{ $kartu['icon'] }}" style="color: {{ $kartu['warna'] }};"></i>
-                            <span class="text-secondary fw-semibold" style="font-size: .68rem; letter-spacing: .5px;">
-                                {{ $kartu['label'] }}
-                            </span>
-                        </div>
-                        <h2 class="fw-bold text-dark mb-0 fs-2" data-summary="{{ $kartu['key'] }}">
-                            {{ $summary[$kartu['key']] ?? 0 }}
-                        </h2>
-                    </div>
+    {{-- Tabel Pemantauan Siswa (Fokus Utama Halaman) --}}
+    <div class="card border-0 rounded-4 shadow-sm-custom bg-white">
+        <div class="card-body p-4">
+            {{-- Ringkasan Sesi Netral & Kompak --}}
+            <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 p-3 bg-light rounded-3 border mb-4">
+                <div class="d-flex flex-wrap align-items-center gap-2">
+                    <span class="small text-secondary fw-bold">RINGKASAN SESI:</span>
+                    <span class="badge bg-white text-dark border">
+                        <span data-summary="masuk">{{ $summary['masuk'] ?? 0 }}</span> Masuk
+                    </span>
+                    <span class="badge bg-white text-dark border">
+                        <span data-summary="selesai">{{ $summary['selesai'] ?? 0 }}</span> Selesai
+                    </span>
+                    <span class="badge bg-white text-dark border">
+                        <span data-summary="diblokir">{{ $summary['diblokir'] ?? 0 }}</span> DIBLOKIR
+                    </span>
+                    <span class="badge bg-white text-dark border">
+                        <span data-summary="kedaluwarsa">{{ $summary['kedaluwarsa'] ?? 0 }}</span> Kedaluwarsa
+                    </span>
+                    <span class="badge bg-white text-secondary border">
+                        <span data-summary="hari_ini">{{ $summary['hari_ini'] ?? 0 }}</span> Masuk Hari Ini
+                    </span>
                 </div>
-            </div>
-        @endforeach
-    </div>
 
-    {{-- Filter --}}
-    <div class="card border-0 rounded-4 shadow-sm-custom bg-white mb-4">
-        <div class="card-body p-3">
-            <form method="GET" action="{{ route('monitoring.index') }}" class="row g-2 align-items-center">
-                <div class="col-12 col-md-4">
-                    <select name="status" class="form-select rounded-3" onchange="this.form.submit()">
-                        <option value="">Semua status</option>
+                <form method="GET" action="{{ route('monitoring.index') }}" class="d-flex flex-wrap align-items-center gap-2">
+                    <select name="status" class="form-select form-select-sm rounded-3" style="width: auto;" onchange="this.form.submit()">
+                        <option value="">Semua Status</option>
                         @foreach ($statusMeta as $value => $meta)
                             <option value="{{ $value }}" @selected(($filter['status'] ?? null) === $value)>
                                 {{ $meta['label'] }}
                             </option>
                         @endforeach
                     </select>
-                </div>
-                <div class="col-12 col-md-5">
-                    <select name="exam_url_id" class="form-select rounded-3" onchange="this.form.submit()">
-                        <option value="">Semua ujian</option>
+
+                    <select name="exam_url_id" class="form-select form-select-sm rounded-3" style="width: auto;" onchange="this.form.submit()">
+                        <option value="">Semua Ujian</option>
                         @foreach ($examUrls as $examUrl)
                             <option value="{{ $examUrl->id }}" @selected(($filter['exam_url_id'] ?? null) === $examUrl->id)>
                                 {{ $examUrl->exam_name }}
                             </option>
                         @endforeach
                     </select>
-                </div>
-                <div class="col-12 col-md-3 text-md-end">
+
                     @if (($filter['status'] ?? null) || ($filter['exam_url_id'] ?? null))
-                        <a href="{{ route('monitoring.index') }}" class="btn btn-light border rounded-3 w-100">
-                            <i class="bi bi-x-circle me-1"></i> Reset filter
+                        <a href="{{ route('monitoring.index') }}" class="btn btn-sm btn-light border rounded-3" title="Reset filter">
+                            <i class="bi bi-x-circle"></i>
                         </a>
                     @endif
-                </div>
-            </form>
-        </div>
-    </div>
-
-    {{-- Tabel sesi --}}
-    <div class="card border-0 rounded-4 shadow-sm-custom bg-white">
-        <div class="card-body p-4">
+                </form>
+            </div>
             <div id="sessionsEmpty" class="text-center py-5 {{ $sessions->isEmpty() ? '' : 'd-none' }}">
                 <i class="bi bi-people text-secondary" style="font-size: 2.5rem;"></i>
                 <h6 class="fw-bold text-dark mt-3 mb-1">Belum ada siswa yang masuk</h6>
@@ -290,9 +285,9 @@
                                               onsubmit="return confirm('Buka blokir siswa {{ $session->student_name }} agar dapat melanjutkan ujian?');">
                                             @csrf
                                             <button type="submit"
-                                                    class="btn btn-sm btn-outline-success rounded-3 px-2 py-1 d-inline-flex align-items-center gap-1"
+                                                    class="btn btn-sm btn-outline-success rounded-3 px-3 py-1.5 d-inline-flex align-items-center gap-1 fw-semibold"
                                                     title="Buka blokir siswa">
-                                                <i class="bi bi-unlock"></i> Unblock
+                                                <i class="bi bi-unlock-fill me-1"></i> Buka Blokir (Unblock)
                                             </button>
                                         </form>
                                     @elseif ($session->status === 'masuk')
@@ -403,7 +398,7 @@
                 btnCopy.classList.add('d-none');
             }
             if (btnGenText) {
-                btnGenText.textContent = 'Generate Token Pelanggaran Baru';
+                btnGenText.textContent = 'Buat Kode Pelanggaran Baru';
             }
         }
 
@@ -420,7 +415,7 @@
                 btnCopy.classList.remove('d-none');
             }
             if (btnGenText) {
-                btnGenText.textContent = 'Rotasi Token Baru';
+                btnGenText.textContent = 'Perbarui Kode Sekarang';
             }
         }
 
@@ -516,8 +511,8 @@
                             actionCell.innerHTML = `
                                 <form method="POST" action="/monitoring/sesi/${s.id}/buka-blokir" class="d-inline" onsubmit="return confirm('Buka blokir siswa ${s.student_name} agar dapat melanjutkan ujian?');">
                                     <input type="hidden" name="_token" value="${csrfToken}">
-                                    <button type="submit" class="btn btn-sm btn-outline-success rounded-3 px-2 py-1 d-inline-flex align-items-center gap-1" title="Buka blokir siswa">
-                                        <i class="bi bi-unlock"></i> Unblock
+                                    <button type="submit" class="btn btn-sm btn-outline-success rounded-3 px-3 py-1.5 d-inline-flex align-items-center gap-1 fw-semibold" title="Buka blokir siswa">
+                                        <i class="bi bi-unlock-fill me-1"></i> Buka Blokir (Unblock)
                                     </button>
                                 </form>
                             `;

@@ -125,4 +125,9 @@ class ActivationSession extends Model
 
         return max(0, $this->completed_at->getTimestamp() - $this->activated_at->getTimestamp());
     }
+
+    public function scopeStatus($query, string $status)
+    {
+        return $query->where('status', $status);
+    }
 }

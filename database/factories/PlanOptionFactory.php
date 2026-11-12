@@ -20,6 +20,8 @@ class PlanOptionFactory extends Factory
         return [
             'name' => 'Paket '.$duration.' Jam',
             'duration_hours' => $duration,
+            'max_students' => fake()->randomElement([40, 120, 300, null]),
+            'billing_type' => PlanOption::BILLING_ONE_TIME,
             'price' => fake()->randomElement([25000, 50000, 75000, 100000, 150000]),
             'is_active' => true,
             'description' => 'Token untuk 1 kelas, berlaku '.$duration.' jam.',

@@ -11,6 +11,7 @@
                 ['route' => 'admin.users.index', 'label' => 'Kelola User', 'icon' => 'bi-people'],
                 ['route' => 'admin.subscriptions.index', 'label' => 'Semua Token', 'icon' => 'bi-receipt'],
                 ['route' => 'admin.plans.index', 'label' => 'Kelola Paket', 'icon' => 'bi-box-seam'],
+                ['route' => 'admin.campaigns.index', 'label' => 'Kampanye Promo', 'icon' => 'bi-megaphone'],
             ],
         ];
     } elseif ($currentUser?->isSchoolAdmin()) {
@@ -61,7 +62,7 @@
     <div class="p-4 border-bottom d-none d-lg-block">
         <div class="d-flex align-items-center gap-3">
             <div class="rounded-3 d-flex align-items-center justify-content-center fw-bold text-white"
-                 style="width: 40px; height: 40px; background-color: #255AF5;">C</div>
+                 style="width: 40px; height: 40px; background-color: #0f172a;">C</div>
             <div class="lh-sm">
                 <div class="fw-bold text-dark">CBT Edupongo</div>
                 <div class="text-muted" style="font-size: .75rem;">{{ $portalTitle }}</div>

@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\LoginRequest;
 use App\Http\Requests\RegisterRequest;
+use App\Models\PromotionalCampaign;
 use App\Services\AuthService;
 use App\Services\RegistrationService;
 use Illuminate\Http\RedirectResponse;
@@ -24,19 +25,37 @@ class AuthController extends Controller
             return redirect()->route('dashboard');
         }
 
-        return view('auth.register');
+        $activeCampaign = PromotionalCampaign::query()
+            ->registrationTrial()
+            ->live()
+            ->latest('id')
+            ->first();
+
+        return view('auth.register', [
+            'activeCampaign' => $activeCampaign,
+        ]);
     }
 
     public function register(RegisterRequest $request): RedirectResponse
     {
+        $activeCampaign = PromotionalCampaign::query()
+            ->registrationTrial()
+            ->live()
+            ->latest('id')
+            ->first();
+
         $user = $this->registrationService->register($request->validated());
 
         Auth::login($user);
         $request->session()->regenerate();
 
+        $successMsg = $activeCampaign
+            ? "Pendaftaran berhasil! Anda mendapatkan 1 Token Ujian Gratis dari promo \"{$activeCampaign->name}\" untuk langsung dicoba di kelas."
+            : 'Pendaftaran berhasil. Selamat datang di Portal Guru!';
+
         return redirect()
             ->route('dashboard')
-            ->with('success', 'Pendaftaran berhasil. Selamat datang di Portal Guru!');
+            ->with('success', $successMsg);
     }
 
     public function showLogin(): View|RedirectResponse

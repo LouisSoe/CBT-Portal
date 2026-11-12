@@ -29,9 +29,8 @@
         <i class="bi bi-info-circle fs-4 flex-shrink-0"></i>
         <div class="small">
             <strong>Harga tetap per kelas.</strong>
-            Tidak ada batas jumlah siswa dan tidak ada biaya per siswa &mdash; token bebas dipakai
-            selama masa berlakunya belum habis. Setelah membayar, Anda bisa
-            <a href="{{ route('exam-urls.index') }}" class="alert-link">mengatur URL ujian</a> kapan saja.
+            Token dapat langsung dipasangkan ke jadwal dan URL ujian (Google Forms, Quizizz, LMS, dll).
+            Pilih kapasitas siswa dan durasi yang sesuai dengan kebutuhan kelas Anda.
         </div>
     </div>
 
@@ -48,11 +47,22 @@
                     <div class="card border-0 rounded-4 shadow-sm-custom bg-white h-100 hover-lift transition-all">
                         <div class="card-body p-4 d-flex flex-column">
                             <div class="d-flex align-items-center justify-content-between mb-3">
-                                <span class="badge rounded-pill text-primary" style="background-color: #e7edff;">
-                                    <i class="bi bi-clock me-1"></i>{{ $plan->duration_hours }} jam
-                                </span>
+                                <div class="d-flex flex-wrap gap-2">
+                                    <span class="badge rounded-pill text-primary" style="background-color: #e7edff;">
+                                        <i class="bi bi-clock me-1"></i>{{ $plan->duration_hours }} jam
+                                    </span>
+                                    <span class="badge rounded-pill text-success" style="background-color: #e6f7ec;">
+                                        <i class="bi bi-people me-1"></i>{{ $plan->quotaLabel() }}
+                                    </span>
+                                </div>
                                 <i class="bi bi-ticket-perforated text-primary fs-3"></i>
                             </div>
+
+                            @if($plan->isAnnualSchool())
+                                <span class="badge bg-warning-subtle text-warning-emphasis mb-2 align-self-start border border-warning-subtle">
+                                    <i class="bi bi-building me-1"></i> Lisensi Sekolah (Dana BOS)
+                                </span>
+                            @endif
 
                             <h5 class="fw-bold text-dark mb-1">{{ $plan->name }}</h5>
                             <p class="text-secondary small mb-4">{{ $plan->description }}</p>

@@ -134,8 +134,8 @@
                             <span class="fw-semibold text-dark text-end" id="summary_schedule">--</span>
                         </div>
                         <div class="d-flex justify-content-between mb-3 small">
-                            <span class="text-secondary">Cakupan</span>
-                            <span class="fw-semibold text-dark">1 kelas (bebas jumlah siswa)</span>
+                            <span class="text-secondary">Kapasitas</span>
+                            <span class="fw-semibold text-dark">{{ $plan->quotaLabel() }}</span>
                         </div>
 
                         <hr class="my-3">

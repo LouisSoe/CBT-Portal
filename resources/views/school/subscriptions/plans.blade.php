@@ -44,15 +44,79 @@
             <p class="text-secondary small mb-0">Hubungi administrator untuk mengaktifkan paket.</p>
         </div>
     @else
+        @if ($annualPlans->isNotEmpty())
+            <div class="mb-4">
+                <div class="d-flex align-items-center justify-content-between mb-3">
+                    <div>
+                        <h5 class="fw-bold text-dark mb-1"><i class="bi bi-building text-primary me-2"></i>Lisensi Tahunan Institusi (Dana BOS)</h5>
+                        <p class="text-secondary small mb-0">Ujian tanpa batas untuk seluruh guru sekolah dengan SPJ & invoice resmi.</p>
+                    </div>
+                    <span class="badge bg-warning-subtle text-warning-emphasis border border-warning px-3 py-2 rounded-pill fw-semibold">
+                        <i class="bi bi-stars me-1"></i> Rekomendasi Sekolah
+                    </span>
+                </div>
+                <div class="row g-4">
+                    @foreach ($annualPlans as $plan)
+                        <div class="col-12 col-md-6 col-xl-6">
+                            <div class="card border-2 border-primary rounded-4 shadow-sm-custom bg-white h-100 hover-lift transition-all">
+                                <div class="card-body p-4 d-flex flex-column">
+                                    <div class="d-flex align-items-center justify-content-between mb-3">
+                                        <div class="d-flex flex-wrap gap-2">
+                                            <span class="badge rounded-pill text-white bg-primary">
+                                                <i class="bi bi-calendar-check me-1"></i>1 Tahun Penuh
+                                            </span>
+                                            <span class="badge rounded-pill text-success" style="background-color: #e6f7ec;">
+                                                <i class="bi bi-people me-1"></i>{{ $plan->quotaLabel() }}
+                                            </span>
+                                        </div>
+                                        <i class="bi bi-award-fill text-warning fs-3"></i>
+                                    </div>
+
+                                    <h4 class="fw-bold text-dark mb-1">{{ $plan->name }}</h4>
+                                    <p class="text-secondary small mb-4">{{ $plan->description }}</p>
+
+                                    <div class="mt-auto">
+                                        <div class="d-flex align-items-baseline gap-1 mb-1">
+                                            <span class="fw-bold text-dark" style="font-size: 1.8rem;">
+                                                Rp {{ number_format((float) $plan->price, 0, ',', '.') }}
+                                            </span>
+                                            <span class="text-muted small">/ tahun</span>
+                                        </div>
+                                        <div class="text-muted mb-3" style="font-size: .75rem;">
+                                            Seluruh guru &bull; Dilengkapi SPJ resmi BOS
+                                        </div>
+
+                                        <a href="{{ route('school.subscriptions.checkout', array_merge(['plan' => $plan], request()->filled('date') ? ['date' => request('date')] : [])) }}"
+                                           class="btn btn-primary w-100 rounded-3 fw-semibold py-2">
+                                            Pilih Lisensi Sekolah
+                                        </a>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    @endforeach
+                </div>
+            </div>
+
+            <hr class="my-5 border-secondary-subtle">
+            <h5 class="fw-bold text-dark mb-1"><i class="bi bi-ticket-perforated text-secondary me-2"></i>Paket Satuan / Per Kelas</h5>
+            <p class="text-secondary small mb-3">Beli token per sesi untuk ditugaskan ke guru tertentu di sekolah.</p>
+        @endif
+
         <div class="row g-4">
-            @foreach ($plans as $plan)
+            @foreach ($hourlyPlans as $plan)
                 <div class="col-12 col-md-6 col-xl-4">
                     <div class="card border-0 rounded-4 shadow-sm-custom bg-white h-100 hover-lift transition-all">
                         <div class="card-body p-4 d-flex flex-column">
                             <div class="d-flex align-items-center justify-content-between mb-3">
-                                <span class="badge rounded-pill text-primary" style="background-color: #e7edff;">
-                                    <i class="bi bi-clock me-1"></i>{{ $plan->duration_hours }} jam
-                                </span>
+                                <div class="d-flex flex-wrap gap-2">
+                                    <span class="badge rounded-pill text-primary" style="background-color: #e7edff;">
+                                        <i class="bi bi-clock me-1"></i>{{ $plan->duration_hours }} jam
+                                    </span>
+                                    <span class="badge rounded-pill text-success" style="background-color: #e6f7ec;">
+                                        <i class="bi bi-people me-1"></i>{{ $plan->quotaLabel() }}
+                                    </span>
+                                </div>
                                 <i class="bi bi-ticket-perforated text-primary fs-3"></i>
                             </div>
 

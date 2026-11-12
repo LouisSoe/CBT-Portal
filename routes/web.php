@@ -87,6 +87,7 @@ Route::middleware('auth')->group(function () {
     Route::post('/token/keluar/generate', [SubscriptionController::class, 'generateExitToken'])->name('subscriptions.generate-exit');
     Route::get('/token/proctor-status', [SubscriptionController::class, 'proctorTokenStatus'])->name('subscriptions.proctor-status');
     Route::post('/token/{subscription}/pasangkan-ujian', [SubscriptionController::class, 'assignExam'])->name('subscriptions.assign-exam');
+    Route::post('/token/{subscription}/jadwalkan', [SubscriptionController::class, 'updateSchedule'])->name('subscriptions.update-schedule');
     Route::get('/pesanan/{orderId}', [SubscriptionController::class, 'show'])->name('subscriptions.show');
     Route::post('/pesanan/{orderId}/cek', [SubscriptionController::class, 'checkStatus'])->name('subscriptions.check-status');
 
@@ -129,6 +130,12 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->as('admin.')->group(funct
         ->name('subscriptions.index');
     Route::post('/token/{subscription}/batalkan', [Admin\SubscriptionController::class, 'cancel'])
         ->name('subscriptions.cancel');
+
+    // Kampanye Promosi / Event Marketing
+    Route::patch('/campaigns/{campaign}/toggle', [Admin\CampaignController::class, 'toggle'])
+        ->name('campaigns.toggle');
+    Route::resource('campaigns', Admin\CampaignController::class)
+        ->names('campaigns');
 });
 
 // --- Area Admin Sekolah -----------------------------------------------------

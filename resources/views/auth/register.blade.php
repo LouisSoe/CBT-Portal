@@ -58,6 +58,25 @@
             <h3 class="fw-bold mb-1 text-dark">Buat Akun Guru</h3>
             <p class="text-secondary mb-4 small">Lengkapi formulir berikut untuk mendaftar akun guru baru.</p>
 
+            @if (!empty($activeCampaign))
+                <div class="alert alert-warning border-0 rounded-4 p-3 shadow-sm-custom d-flex gap-3 mb-4" style="background: linear-gradient(135deg, #fff9e6 0%, #fff3cd 100%); border-left: 4px solid #ffc107 !important;">
+                    <div class="rounded-circle bg-warning text-dark d-flex align-items-center justify-content-center flex-shrink-0" style="width: 38px; height: 38px;">
+                        <i class="bi bi-gift-fill fs-5"></i>
+                    </div>
+                    <div class="small">
+                        <strong class="text-dark d-block mb-1">{{ $activeCampaign->name }}</strong>
+                        <div class="text-secondary mb-1">
+                            {{ $activeCampaign->banner_message ?: "Daftar sekarang dan dapatkan 1 Token Ujian Gratis (Durasi {$activeCampaign->duration_hours} Jam, Maks. {$activeCampaign->max_students} Siswa)!" }}
+                        </div>
+                        @if ($activeCampaign->ends_at)
+                            <div class="text-danger fw-semibold" style="font-size: .75rem;">
+                                <i class="bi bi-clock-history me-1"></i>Berakhir pada {{ $activeCampaign->ends_at->translatedFormat('d F Y, H:i') }} WIB
+                            </div>
+                        @endif
+                    </div>
+                </div>
+            @endif
+
             @if ($errors->any())
                 <div class="alert alert-danger rounded-3 border-0 small mb-4">
                     <i class="bi bi-exclamation-circle me-1"></i>

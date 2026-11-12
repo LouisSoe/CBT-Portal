@@ -3,12 +3,20 @@
 namespace Tests\Feature;
 
 use App\Models\User;
+use Database\Seeders\PromotionalCampaignSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
 class RegistrationTest extends TestCase
 {
     use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->seed(PromotionalCampaignSeeder::class);
+    }
 
     public function test_tamu_dapat_melihat_halaman_registrasi(): void
     {
@@ -67,6 +75,57 @@ class RegistrationTest extends TestCase
             'subject_type' => User::class,
             'subject_id' => $user->id,
         ]);
+
+        // Guru otomatis menerima 1 token trial gratis
+        $this->assertDatabaseHas('subscriptions', [
+            'user_id' => $user->id,
+            'status' => 'paid',
+            'payment_method' => 'trial_bonus',
+            'max_students' => 40,
+        ]);
+
+        $this->assertDatabaseHas('activity_logs', [
+            'user_id' => $user->id,
+            'action_type' => 'trial_granted',
+        ]);
+    }
+
+    public function test_guru_baru_otomatis_menerima_token_trial_gratis_yang_siap_dipakai(): void
+    {
+        $payload = [
+            'username' => 'guru.trial',
+            'full_name' => 'Budi Pengajar, S.Pd.',
+            'email' => 'budi.trial@sekolah.sch.id',
+            'phone' => '081234567899',
+            'password' => 'password123',
+            'password_confirmation' => 'password123',
+        ];
+
+        $this->post(route('register.attempt'), $payload)
+            ->assertRedirect(route('dashboard'))
+            ->assertSessionHas('success');
+
+        $user = User::where('username', 'guru.trial')->firstOrFail();
+        $subscription = $user->subscriptions()->first();
+
+        $this->assertNotNull($subscription);
+        $this->assertTrue($subscription->isPaid());
+        $this->assertTrue($subscription->isTrial());
+        $this->assertNotNull($subscription->token);
+        $this->assertEquals(40, $subscription->maxStudents());
+        $this->assertTrue($subscription->isTokenUsable());
+        $this->assertNull($subscription->token_expired_at); // Menunggu penentuan jadwal
+
+        // Guru mengaktifkan jadwal ujian trial secara langsung ("Mulai Sekarang")
+        $this->actingAs($user)->post(route('subscriptions.update-schedule', $subscription), [
+            'start_now' => 1,
+        ])->assertRedirect();
+
+        $subscription->refresh();
+        $this->assertNotNull($subscription->scheduled_start_at);
+        $this->assertNotNull($subscription->token_expired_at);
+        $this->assertTrue($subscription->token_expired_at->isFuture());
+        $this->assertEquals(2, $subscription->scheduled_start_at->diffInHours($subscription->token_expired_at));
     }
 
     public function test_username_dan_email_diubah_ke_huruf_kecil_dan_di_trim(): void

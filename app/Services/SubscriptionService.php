@@ -126,6 +126,7 @@ class SubscriptionService
             return Subscription::create([
                 'user_id' => $user->id,
                 'plan_option_id' => $planOption->id,
+                'max_students' => $planOption->max_students,
                 'order_id' => $orderId,
                 'status' => 'pending',
                 'payment_method' => $paymentMethod,
