@@ -55,19 +55,31 @@
     }
 @endphp
 
-<div class="offcanvas-lg offcanvas-start bg-white border-end d-flex flex-column"
-     tabindex="-1" id="sidebarMenu" style="width: 260px; min-width: 260px; z-index: 1045;">
+<div class="offcanvas-lg offcanvas-start bg-white border-end d-flex flex-column cbt-sidebar"
+     tabindex="-1" id="sidebarMenu">
 
-    {{-- Brand --}}
-    <div class="p-4 border-bottom d-none d-lg-block">
+    {{-- Brand & Toggle / Close --}}
+    <div class="p-3 px-4 border-bottom d-flex align-items-center justify-content-between flex-shrink-0">
         <div class="d-flex align-items-center gap-3">
-            <div class="rounded-3 d-flex align-items-center justify-content-center fw-bold text-white"
-                 style="width: 40px; height: 40px; background-color: #0f172a;">C</div>
+            <div class="rounded-3 d-flex align-items-center justify-content-center fw-bold text-white flex-shrink-0"
+                 style="width: 38px; height: 38px; background-color: #0f172a;">C</div>
             <div class="lh-sm">
                 <div class="fw-bold text-dark">CBT Edupongo</div>
                 <div class="text-muted" style="font-size: .75rem;">{{ $portalTitle }}</div>
             </div>
         </div>
+
+        {{-- Tombol Toggle Sembunyikan di Desktop --}}
+        <button type="button"
+                class="btn btn-sm btn-light border-0 text-muted p-1 d-none d-lg-flex align-items-center justify-content-center sidebar-toggle-btn rounded-2"
+                title="Sembunyikan Sidebar (Ctrl+B)"
+                aria-label="Sembunyikan Sidebar"
+                style="width: 32px; height: 32px;">
+            <i class="bi bi-layout-sidebar-inset fs-5"></i>
+        </button>
+
+        {{-- Tombol Tutup di Mobile Offcanvas --}}
+        <button type="button" class="btn-close d-lg-none" data-bs-dismiss="offcanvas" data-bs-target="#sidebarMenu" aria-label="Tutup"></button>
     </div>
 
     {{-- Navigasi --}}
